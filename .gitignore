@@ -1,0 +1,16 @@
+# segredos
+.env
+.env.*
+!.env.example
+docker/certs/*
+!docker/certs/empty.pem
+
+# ambientes e builds
+.venv/
+__pycache__/
+*.pyc
+web/node_modules/
+web/dist/
+
+# dados brutos (baixar do Kaggle; ver pipeline/README)
+pipeline/data/

@@ -1,0 +1,10 @@
+# Agentes, API e banco (versões validadas neste projeto)
+openai-agents==0.22.2
+openai==3.66.0
+fastapi==0.119.1
+uvicorn[standard]==0.56.0
+psycopg[binary]==3.3.9
+psycopg-pool==3.3.3
+pydantic==2.14.4
+# Testes da API (TestClient)
+httpx==0.29.0

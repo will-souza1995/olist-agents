@@ -1,0 +1,149 @@
+"""Formatos de saída estruturada de cada agente (o "formato de saída" de cada prompt).
+
+Sem valores padrão: no modo estrito da OpenAI todo campo é obrigatório, o que força o
+modelo a preencher (mesmo que com "" ou []) e facilita os guardrails.
+"""
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Motivo = Literal["atraso", "nao_recebimento", "pedido_incompleto", "produto_errado_ou_diferente",
+                 "defeito_ou_qualidade", "atendimento", "outro"]
+
+
+class SaidaAvaliacao(BaseModel):
+    """J1 — tratamento de avaliação negativa."""
+    motivo: Motivo
+    motivos_secundarios: list[Motivo]
+    divergencia: bool = Field(description="O relato do cliente contradiz os dados do pedido?")
+    explicacao_divergencia: str
+    caminho: Literal["resposta_simples", "oferta_recuperacao", "encaminhar_humano"]
+    oferta_valor_brl: float = Field(description="Valor do cupom; 0 se não houver oferta.")
+    resposta_cliente: str
+    resumo_atendente: str
+    justificativa: str
+    fontes: list[str]
+    confianca: Literal["alta", "media", "baixa"]
+
+
+class SaidaAviso(BaseModel):
+    """J2 — aviso de atraso provável ao cliente."""
+    acao: Literal["avisar_cliente", "aguardar"]
+    nova_previsao: str = Field(description="AAAA-MM-DD ou vazio")
+    mensagem_cliente: str
+    justificativa: str
+    fontes: list[str]
+
+
+class SaidaSeller(BaseModel):
+    """L1 — pedido em risco antes da postagem."""
+    risco: Literal["baixo", "medio", "alto"]
+    justificativa: str
+    acao: Literal["aguardar", "mensagem_seller", "escalar_gestor"]
+    mensagem_seller: str
+    resumo_gestor: str
+    fontes: list[str]
+
+
+class SaidaTransporte(BaseModel):
+    """L2 — acompanhamento do transporte."""
+    atraso_provavel: bool
+    nova_previsao: str = Field(description="AAAA-MM-DD ou vazio")
+    dias_estimados_de_atraso: int
+    contexto_para_jornada: str
+    justificativa: str
+    fontes: list[str]
+
+
+class Numero(BaseModel):
+    indicador: str
+    valor: str
+    fonte: str
+
+
+class SaidaAnalista(BaseModel):
+    """Resposta de um especialista ao Executivo (modo analista)."""
+    resposta: str
+    numeros: list[Numero]
+    exemplos: list[str]
+    limitacoes: list[str]
+
+
+class PerguntaPlanejada(BaseModel):
+    agente: Literal["logistico", "jornada"]
+    pergunta: str
+
+
+class SaidaExecutivo(BaseModel):
+    """E2 — resposta à diretoria."""
+    plano_investigacao: list[PerguntaPlanejada]
+    resposta: str
+    numeros_citados: list[Numero]
+    recomendacao: str
+    quem_decide: str
+    suficiente: bool
+    limitacoes: list[str]
+
+
+class Prioridade(BaseModel):
+    titulo: str
+    fato: str
+    causa_provavel: str
+    acao_recomendada: str
+    quem_decide: str
+    fonte: str
+
+
+class SaidaResumo(BaseModel):
+    """E1 — resumo executivo dos casos."""
+    prioridades: list[Prioridade]
+    observacoes: str
+    limitacoes: list[str]
+
+
+# ---- triagem e governança do caso pelo Executivo (docs/07) ------------------------------
+Natureza = Literal["atraso_na_entrega", "nao_recebimento", "pedido_incompleto", "produto_errado_ou_diferente",
+                   "defeito_ou_qualidade", "atendimento", "risco_de_postagem", "transporte", "outro"]
+Especialista = Literal["jornada", "logistico"]
+
+
+class SaidaTriagem(BaseModel):
+    """E0 — triagem do caso recebido e decisão de delegação."""
+    natureza: Natureza
+    prioridade: Literal["alta", "media", "baixa"]
+    destinatario: Especialista
+    objetivo: str = Field(description="O que o especialista deve entregar, em uma frase.")
+    pergunta: str = Field(description="Pergunta autocontida ao especialista, sem dado pessoal.")
+    justificativa: str = Field(description="Por que este especialista e esta prioridade (1 a 2 frases).")
+    sinais: list[str] = Field(description="Fatos do caso que você usou na decisão.")
+    confianca: Literal["alta", "media", "baixa"]
+
+
+class ProximaSolicitacao(BaseModel):
+    destinatario: Especialista
+    natureza: Natureza
+    objetivo: str
+    pergunta: str
+    justificativa: str
+
+
+class SaidaAvaliacaoExecutiva(BaseModel):
+    """E3 — avaliação do retorno do especialista e decisão sobre o caso."""
+    evidencias_suficientes: bool
+    decisao: Literal["resolver", "nova_delegacao", "encaminhar_humano", "encerrar_sem_acao"]
+    resumo: str = Field(description="O que foi apurado, em até 3 frases.")
+    justificativa: str
+    quem_decide: Literal["", "CX", "Gestor de contas", "Gestão de operações"]
+    proxima_solicitacao: list[ProximaSolicitacao] = Field(
+        description="Exatamente 1 item se decisao = nova_delegacao; vazia nos demais casos.")
+
+
+class SaidaInvestigacaoEntrega(BaseModel):
+    """L3 — investigação logística da entrega de um pedido reclamado."""
+    atraso_confirmado: bool
+    dias_de_atraso: int = Field(description="Dias após a data prometida; 0 se no prazo ou sem entrega registrada.")
+    origem_provavel: Literal["postagem_do_seller", "transporte", "sem_atraso", "indeterminado"]
+    entrega_registrada: bool
+    achados: str = Field(description="Até 3 frases com os fatos encontrados.")
+    contexto_para_jornada: str = Field(description="O que a Jornada precisa saber para responder o cliente.")
+    fontes: list[str]

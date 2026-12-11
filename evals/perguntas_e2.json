@@ -1,0 +1,30 @@
+[
+  {
+    "id": "rj-nota",
+    "pergunta": "Por que a nota média do Rio de Janeiro está abaixo da média nacional?",
+    "gabarito": [
+      {"indicador": "taxa de atraso RJ (%)", "chamada": "indicadores", "filtros": {"uf": "RJ"}, "campo": "taxa_atraso_pct"},
+      {"indicador": "taxa de atraso Brasil (%)", "chamada": "indicadores", "filtros": {}, "campo": "taxa_atraso_pct"},
+      {"indicador": "nota média RJ", "chamada": "indicadores", "filtros": {"uf": "RJ"}, "campo": "nota_media"}
+    ],
+    "espera_delegar_para": ["logistico"]
+  },
+  {
+    "id": "origem-atraso",
+    "pergunta": "O atraso nas entregas vem mais dos sellers ou do transporte?",
+    "gabarito": [
+      {"indicador": "% dos atrasos surgidos no transporte", "chamada": "origem_atraso", "filtros": {}, "campo": "pct_atrasos_surgidos_no_transporte"},
+      {"indicador": "% dos atrasos com postagem fora do prazo", "chamada": "origem_atraso", "filtros": {}, "campo": "pct_atrasos_com_postagem_fora_prazo"}
+    ],
+    "espera_delegar_para": ["logistico"]
+  },
+  {
+    "id": "atraso-nota",
+    "pergunta": "Quanto o atraso derruba a nota que o cliente dá?",
+    "gabarito": [
+      {"indicador": "nota média antes do prazo", "chamada": "notas_por_atraso", "filtros": {}, "faixa": "antes do prazo", "campo": "nota_media"},
+      {"indicador": "nota média com atraso > 15 dias", "chamada": "notas_por_atraso", "filtros": {}, "faixa": "atraso >15 dias", "campo": "nota_media"}
+    ],
+    "espera_delegar_para": ["jornada", "logistico"]
+  }
+]

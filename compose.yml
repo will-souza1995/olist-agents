@@ -1,0 +1,92 @@
+# Olist Agents FIAP — ambiente local.
+# Subir só o que o protótipo usa:   docker compose up -d --build postgres api web
+# Portas sempre presas a 127.0.0.1 (nada exposto na rede).
+name: olist-agents
+
+services:
+  # Serviço n8n mantido como estava no projeto anterior (não é usado pelo protótipo da Fase 3).
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  # Mesmo volume de dados do projeto anterior (carga Olist preservada).
+  # Imagem pgvector = postgres:18 oficial + extensão vector (mesmo formato de dados).
+  postgres:
+    image: pgvector/pgvector:pg18-trixie  # trixie = mesma glibc da imagem postgres:18 original (collation)
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Configure POSTGRES_DB no .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Configure POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # API dos agentes. Usa só roles de menor privilégio (nunca a administrativa):
+  # olist_analytics_ro (leitura em olist_db) e olist_ops_runtime (registro de casos em olist_ops).
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      secrets: [extra_ca]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      OLIST_ANALYTICS_PASSWORD: ${OLIST_ANALYTICS_PASSWORD:?Configure OLIST_ANALYTICS_PASSWORD no .env}
+      olist_ops_runtime: ${olist_ops_runtime:?Configure olist_ops_runtime no .env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      OPENAI_GUARDRAIL_MODEL: ${OPENAI_GUARDRAIL_MODEL:-gpt-4o-mini}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      FIAP_BUDGET_USD: ${FIAP_BUDGET_USD:-3.00}
+      # CA corporativo (proxy com inspeção TLS) só em tempo de execução, montado para leitura
+      EXTRA_CA_CERT_FILE: /run/certs/extra_ca.pem
+    volumes:
+      - ${EXTRA_CA_CERT_FILE:-./docker/certs/empty.pem}:/run/certs/extra_ca.pem:ro
+
+  # Interface React (build estático + nginx). /api/* é encaminhado à API.
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      secrets: [extra_ca]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  n8n_data:
+    name: n8n_data
+  # Volume já existente: "external" impede o compose de criá-lo ou removê-lo.
+  postgres_data:
+    name: postgres_data
+    external: true
+
+# CA corporativo opcional, usado só no build (pip/pnpm atrás de proxy com inspeção TLS).
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_CERT_FILE:-./docker/certs/empty.pem}
