@@ -94,7 +94,7 @@ Se a recusa se repetir depois da correção, o caso vai para uma pessoa. A recus
 
 ## 4. Contratos
 
-Os nomes `Case`, `AgentRequest`, `AgentExecution` e `AgentResponse` vêm dos contratos do projeto anterior (`Projeto Feito pelo GPT/src/operations/models.py`). Abaixo está como cada um se encaixa no registro atual (`database/002_olist_ops_casos.sql`).
+Os nomes `Case`, `AgentRequest`, `AgentExecution` e `AgentResponse` vêm dos contratos de uma versão anterior do projeto (`src/operations/models.py`). Abaixo está como cada um se encaixa no registro atual (`database/002_olist_ops_casos.sql`).
 
 A mudança proposta é **aditiva**: uma migração `003`, sem apagar tabelas nem dados.
 

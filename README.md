@@ -1,29 +1,67 @@
-# Olist Agents FIAP — protótipo multiagente (Tech Challenge, Fase 3)
+# Olist Agents — três agentes de IA na operação de um marketplace
 
-Três agentes de IA atuam sobre a operação histórica da Olist (2016–2018), sobre um caso concreto de
-cada vez, com supervisão humana:
-- **Agente da Jornada do Cliente**;
-- **Agente Logístico**;
-- **Agente Executivo**, que orquestra os outros dois.
+> Projeto acadêmico da **Pós-Graduação em Engenharia de IA da FIAP** (Tech Challenge, Fase 3).
+> Usa o dataset público da Olist (Kaggle, 2016–2018). **Sem vínculo com a Olist.**
 
-O desenho segue o relatório da Fase 2: as regras disparam (score de risco e triagem), os agentes
-julgam e agem, e as decisões com consequência ficam com pessoas.
+![A equipe de agentes](docs/img/equipe.png)
+
+## O desafio
+
+O case era levar agentes de IA para o dia a dia de uma operação real: **encontrar onde a operação
+dói e mostrar como agentes resolveriam**, com governança e sem prometer mais do que os dados sustentam.
+Escolhemos a Olist, um marketplace que conecta milhares de lojistas aos grandes canais de venda,
+porque a base pública conta a história inteira: pedido, entrega, avaliação e comentário do cliente.
+
+## O que os dados mostraram
+
+Antes de desenhar qualquer agente, olhamos para 99 mil pedidos e 99 mil avaliações. Três dores apareceram:
+
+1. **O atraso destrói a experiência.** Só **6,77%** das entregas atrasam, mas a nota média despenca
+   de **4,29** (entregue no prazo) para **1,72** (atraso acima de 15 dias). O cliente não perdoa.
+2. **O atraso nasce, na maior parte, longe do lojista.** **72%** dos atrasos acontecem no transporte,
+   e não na postagem do seller. Cobrar só o seller é atacar a ponta errada.
+3. **A voz do cliente fica parada.** **23%** das avaliações têm nota 1 a 3, e há mais de **14 mil**
+   comentários negativos em texto livre. Ler, classificar e responder um a um não escala; e a gestão,
+   para entender o porquê de um número, depende de alguém montar uma análise.
+
+## A resposta: três agentes, cada um numa dor
+
+| Agente | Dor que ataca | O que faz |
+|---|---|---|
+| **Jornada do Cliente** | voz do cliente parada | lê cada avaliação negativa, descobre o motivo real, confere contra o pedido ("diz que não recebeu, mas consta entregue"), propõe o caminho e redige a resposta |
+| **Logístico** | atraso | vigia pedidos em risco, separa culpa do seller de culpa do transporte, cobra o seller certo e, quando o atraso é inevitável, pede ao Agente da Jornada um aviso proativo ao cliente |
+| **Executivo** | gestão sem resposta rápida | recebe perguntas da diretoria em linguagem natural, delega aos dois especialistas e responde em poucas frases, com cada número rastreável até a consulta que o gerou |
+
+**A regra do jogo:** *as regras decidem quando agir, os agentes decidem como agir e as pessoas
+decidem o que tem consequência.* Compensações acima do limite, penalidades a sellers e divergências
+vão para uma fila de decisão humana. No resto, os agentes trabalham sozinhos e deixam o raciocínio aberto.
+
+![Operação: o que os agentes fizeram e o que precisa de uma pessoa](docs/img/operacao.png)
+
+## Por que dá para confiar
+
+- **Todo número é conferido:** um guardrail recusa a resposta se ela citar um número que não veio das ferramentas.
+- **Raciocínio auditável:** cada passo (pensar → consultar → observar) fica registrado num log que não pode ser alterado.
+- **LGPD em código:** CPF, e-mail e telefone são redigidos antes de chegar ao modelo e ao índice de busca.
+- **Escopo fechado:** pedidos fora do assunto ou tentativas de manipular o agente são barrados antes do modelo.
+- **Custo sob controle:** cada execução registra tokens e custo; um orçamento bloqueia novas execuções ao ser atingido. Uma pergunta ao Executivo custa menos de 1 centavo de dólar.
+- **Memória com controle:** o Executivo lembra das conclusões de conversas anteriores, e o usuário pode pedir para ele esquecer.
+
+![Resposta do Executivo com números rastreáveis](docs/img/resposta-executivo.png)
+
+## Técnicas de IA aplicadas
 
 | Técnica | Onde está |
 |---|---|
 | **Multiagente / orquestração** | o Executivo delega a especialistas (`consultar_agente_*`); o Logístico entrega o aviso ao Agente da Jornada (L2 → J2) |
 | **ReAct** | ciclo Pensar (intenção declarada) → Agir (ferramenta) → Observar, auditado evento a evento |
-| **Tools / function calling** | 17 ferramentas com esquema estrito, escopo por caso, somente leitura |
+| **Tools / function calling** | 18 ferramentas com esquema estrito, escopo por caso, somente leitura |
 | **RAG** | pgvector + full-text sobre políticas e 14.288 reclamações redigidas ([docs/04-rag.md](docs/04-rag.md)) |
 | **Guardrails** | entrada (regras + classificador nano), saída (políticas + guardrail numérico), autocorreção, fila humana ([docs/03](docs/03-guardrails-lgpd.md)) |
 | **Saída estruturada** | Pydantic por modo; formatos nas [fichas](docs/02-agentes.md) |
 | **Avaliação** | testes com modelo roteirizado, red team, amostra rotulável, gabarito numérico ([docs/05](docs/05-avaliacao.md)) |
 
-Stack:
-- Python 3.13, OpenAI Agents SDK 0.22, FastAPI;
-- PostgreSQL 18 + pgvector;
-- React/Vite;
-- Docker Compose.
+**Stack:** Python 3.13 · OpenAI Agents SDK · FastAPI · PostgreSQL 18 + pgvector · React/Vite · Docker Compose.
 
 ## Como rodar (primeira vez)
 
@@ -104,7 +142,13 @@ docs/                  arquitetura, agentes, guardrails/LGPD, RAG, avaliação, 
 
 ## Avisos
 
+- Projeto acadêmico, **sem vínculo com a Olist**. Nome e marca são citados apenas para identificar o dataset público.
 - Dados históricos e públicos (Olist/Kaggle). Não é tempo real.
 - Casos de pedido são **simulações** sobre datas reais.
 - Políticas de compensação e acionamento são **propostas da consultoria (simuladas)**, não políticas oficiais da Olist.
 - Nenhuma mensagem é enviada: todas ficam registradas com canal `simulado`.
+
+## Licença
+
+Código sob licença [MIT](LICENSE). O dataset da Olist é distribuído pelo Kaggle sob
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) e não faz parte deste repositório.

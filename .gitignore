@@ -14,3 +14,7 @@ web/dist/
 
 # dados brutos (baixar do Kaggle; ver pipeline/README)
 pipeline/data/
+
+# Arquivos locais (não versionar)
+.vscode/
+GUIA_DO_GRUPO.md
