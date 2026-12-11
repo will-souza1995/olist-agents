@@ -25,26 +25,53 @@ Stack:
 - React/Vite;
 - Docker Compose.
 
-## Como rodar
+## Como rodar (primeira vez)
 
-Pré-requisitos: Docker e o volume `postgres_data` com a carga Olist, vindo do projeto anterior (ou rode o `pipeline/`).
+Testado do zero num clone limpo (Windows + Docker). Leva uns 10 minutos, a maior parte na carga dos dados.
 
-```bash
-cp .env.example .env                       # preencha senhas; a OPENAI_API_KEY é opcional para navegar
-docker compose up -d --build postgres api web
-python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # para scripts e testes
-python scripts/setup_db.py --confirm       # views dos agentes, pgvector e registro de casos (idempotente)
-python scripts/indexar_conhecimento.py --confirm --sem-embeddings      # RAG textual (grátis)
-python scripts/indexar_conhecimento.py --confirm                        # + embeddings (~US$ 0,01)
+**Instale antes:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Rancher Desktop),
+[Git](https://git-scm.com/) e [Python 3.13](https://www.python.org/downloads/). Node e Postgres não: rodam no Docker.
+
+**1. Baixe o projeto e o dataset**
+- `git clone <url-do-repositório>` e entre na pasta.
+- Baixe o dataset público da Olist no Kaggle
+  ([Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce))
+  e salve o ZIP, sem descompactar, como `pipeline/data/raw/archive.zip`.
+
+**2. Crie o `.env`**
+- Copie `.env.example` para `.env`.
+- Preencha `POSTGRES_USER` (ex.: `olist_admin`) e invente senhas para `POSTGRES_PASSWORD`,
+  `OLIST_ANALYTICS_PASSWORD`, `olist_ops_runtime` e `olist_ops_migrator`.
+- `OPENAI_API_KEY` é opcional: sem ela dá para navegar, mas os agentes não rodam.
+  Use uma chave sua (ou uma do grupo com limite de gasto) e **nunca** a coloque no Git ou em mensagens.
+
+**3. Rode (PowerShell, na pasta do projeto)**
+
+```powershell
+docker volume create postgres_data                 # volume do banco (só na primeira vez)
+docker compose up -d postgres                      # sobe o Postgres
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python scripts\primeira_instalacao.py --confirm   # roles, carga, pipeline, views, RAG
+docker compose up -d --build api web               # API e interface
 ```
 
 - Interface: http://127.0.0.1:8080
 - API: http://127.0.0.1:8000/docs
+- No macOS/Linux, troque `.venv\Scripts\python` por `.venv/bin/python`.
+
+O `primeira_instalacao.py` pode ser rodado de novo sem estragar nada: ele pula o que já estiver pronto.
+Embeddings do RAG (opcional, ~US$ 0,01): `python scripts/indexar_conhecimento.py --confirm`.
+
+**Já usa 5432/8000/8080?** Defina `DB_PORT`, `API_PORT` e `WEB_PORT` no `.env`.
+
+**Dia a dia:** `docker compose up -d postgres api web` para subir e `docker compose stop` para parar.
+O banco fica no volume `postgres_data` e não é apagado nem por `docker compose down -v`.
 
 ## Testes e avaliação
 
 ```bash
-.venv/Scripts/python -m unittest discover -s tests -t .                 # 32 testes, sem banco e sem custo
+.venv/Scripts/python -m unittest discover -s tests -t .                 # 66 testes, sem banco e sem custo
 cd pipeline && ../.venv/Scripts/python -m unittest discover -s tests -t .   # 117 testes do pipeline
 python evals/rodar.py red-team                                         # grátis
 python evals/rodar.py j1 --limite 50            # mostra a estimativa; adicione --confirm para rodar
@@ -67,11 +94,11 @@ olist_agents/          pacote dos agentes
   ferramentas.py       ferramentas dos agentes      guardrails.py  guardrails
   fluxos.py            orquestração por regras      runtime.py     ReAct auditável, orçamento
   api.py               FastAPI                      pii.py         LGPD
-database/              SQL das views dos agentes e do registro de casos
+database/              SQL das views dos agentes, do registro de casos e das conversas (001–004)
 pipeline/              pipeline de dados da Fase 2 (raw → staging → curated), com testes
 web/                   interface React
 evals/                 amostra J1, perguntas E2, red team, runner e resultados
-scripts/               setup do banco, indexação, exportação de execuções, fichas
+scripts/               primeira instalação, setup do banco, indexação, exportação de execuções, fichas
 docs/                  arquitetura, agentes, guardrails/LGPD, RAG, avaliação, roteiro da demo
 ```
 

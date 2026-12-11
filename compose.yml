@@ -23,7 +23,7 @@ services:
     image: pgvector/pgvector:pg18-trixie  # trixie = mesma glibc da imagem postgres:18 original (collation)
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Configure POSTGRES_DB no .env}
       POSTGRES_USER: ${POSTGRES_USER:?Configure POSTGRES_USER no .env}
@@ -48,7 +48,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -76,14 +76,15 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
 
 volumes:
   n8n_data:
     name: n8n_data
-  # Volume já existente: "external" impede o compose de criá-lo ou removê-lo.
+  # "external" impede o compose de criar ou apagar o volume (nem `docker compose down -v` remove os dados).
+  # Máquina nova: crie antes com  docker volume create postgres_data  (ver README).
   postgres_data:
-    name: postgres_data
+    name: ${PG_VOLUME:-postgres_data}
     external: true
 
 # CA corporativo opcional, usado só no build (pip/pnpm atrás de proxy com inspeção TLS).
