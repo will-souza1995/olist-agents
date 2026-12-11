@@ -11,7 +11,7 @@ from agents import OutputGuardrailTripwireTriggered, RunContextWrapper, Runner
 from ... import ferramentas as f
 from ...guardrails import (guardrail_avaliacao_executiva, guardrail_entrada_executivo, guardrail_numeros,
                            guardrail_triagem)
-from ...runtime import HOOKS, RUN_CONFIG, Execucao, ferramenta
+from ...runtime import AGENTE_ATUAL, HOOKS, RUN_CONFIG, Execucao, ferramenta
 from .. import jornada, logistico
 from ..base import criar
 from ..schemas import SaidaAvaliacaoExecutiva, SaidaExecutivo, SaidaResumo, SaidaTriagem
@@ -21,7 +21,8 @@ NOME = "Agente Executivo"
 
 async def _delegar(ctx: RunContextWrapper[Execucao], especialista, pergunta: str) -> dict:
     execucao = ctx.context
-    anterior = execucao.extras.get("agente_atual")
+    anterior = AGENTE_ATUAL.get() or execucao.extras.get("agente_atual")
+    marca = AGENTE_ATUAL.set(especialista.name)  # nesta tarefa, as ferramentas são do especialista
     execucao.emitir(anterior or NOME, "agente.delegou", para=especialista.name, pergunta=pergunta)
     try:
         resultado = await Runner.run(especialista, pergunta, context=execucao, hooks=HOOKS,
@@ -34,6 +35,7 @@ async def _delegar(ctx: RunContextWrapper[Execucao], especialista, pergunta: str
                 "orientacao": "Reformule a pergunta de forma mais específica ou siga sem este dado."}
     finally:
         execucao.extras["agente_atual"] = anterior
+        AGENTE_ATUAL.reset(marca)
 
 
 @ferramenta()

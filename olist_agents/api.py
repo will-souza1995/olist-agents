@@ -159,8 +159,32 @@ def indicadores(uf: str | None = None, _: str = Depends(usuario)) -> dict[str, A
 
 
 @app.get("/casos")
-def casos(tipo: str | None = None, _: str = Depends(usuario)) -> list[dict[str, Any]]:
-    return orquestrador().registro.listar_casos(limite=200, tipo=tipo)
+def casos(tipo: str | None = None, rodada: str | None = None, conversa: str | None = None,
+          _: str = Depends(usuario)) -> list[dict[str, Any]]:
+    return orquestrador().registro.listar_casos(limite=200, tipo=tipo, rodada_id=rodada, conversa_id=conversa)
+
+
+# ---- conversas com o Executivo: sessão na tela, memória entre sessões -------------------------
+@app.get("/conversas/memoria")
+def memoria_do_executivo(quem: str = Depends(usuario)) -> list[dict[str, Any]]:
+    return orquestrador().registro.listar_memorias(quem, limite=20)
+
+
+@app.post("/conversas/{conversa_id}/encerrar")
+def encerrar_conversa(conversa_id: str, quem: str = Depends(usuario)) -> dict[str, Any]:
+    try:
+        return {"conversa": orquestrador().encerrar_conversa(conversa_id, quem)}
+    except CasoRecusado as erro:
+        raise HTTPException(404, str(erro)) from erro
+
+
+@app.post("/conversas/{conversa_id}/esquecer")
+def esquecer_conversa(conversa_id: str, quem: str = Depends(usuario)) -> dict[str, Any]:
+    registro = orquestrador().registro
+    conversa = registro.obter_conversa(conversa_id)
+    if not conversa or conversa["usuario"] != quem:
+        raise HTTPException(404, "Conversa inexistente.")
+    return {"conversa": registro.esquecer_conversa(conversa_id) or registro.obter_conversa(conversa_id)}
 
 
 @app.get("/casos/{caso_id}")
@@ -194,6 +218,11 @@ class NovoCasoPedido(BaseModel):
 
 class NovaPergunta(BaseModel):
     pergunta: str = Field(min_length=2, max_length=600)
+    conversa: str | None = Field(None, max_length=40)  # conversa aberta na tela (continuação e memória)
+
+
+class NovoResumo(BaseModel):
+    conversa: str | None = Field(None, max_length=40)
 
 
 class Decisao(BaseModel):
@@ -255,16 +284,16 @@ def etapa_transporte(caso_id: str, quem: str = Depends(usuario)) -> dict[str, An
 def nova_pergunta(corpo: NovaPergunta, quem: str = Depends(usuario)) -> dict[str, Any]:
     _exigir_llm()
     orq = orquestrador()
-    caso_novo = orq.abrir_pergunta(corpo.pergunta, quem)
+    caso_novo = orq.abrir_pergunta(corpo.pergunta, quem, corpo.conversa)
     _em_segundo_plano(orq.executar_pergunta, caso_novo["id"], corpo.pergunta)
     return {"caso": caso_novo}
 
 
 @app.post("/casos/resumo", status_code=202)
-def novo_resumo(quem: str = Depends(usuario)) -> dict[str, Any]:
+def novo_resumo(corpo: NovoResumo | None = None, quem: str = Depends(usuario)) -> dict[str, Any]:
     _exigir_llm()
     orq = orquestrador()
-    caso_novo = orq.abrir_resumo(quem)
+    caso_novo = orq.abrir_resumo(quem, corpo.conversa if corpo else None)
     _em_segundo_plano(orq.executar_resumo, caso_novo["id"])
     return {"caso": caso_novo}
 
@@ -304,9 +333,10 @@ def ficha(caso_id: str, _: str = Depends(usuario)) -> dict[str, Any]:
 
 
 @app.get("/operacao/resumo")
-def resumo_operacao(horas: int | None = Query(None, ge=1, le=24 * 365), _: str = Depends(usuario)) -> dict[str, Any]:
+def resumo_operacao(horas: int | None = Query(None, ge=1, le=24 * 365), rodada: str | None = None,
+                    _: str = Depends(usuario)) -> dict[str, Any]:
     desde = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=horas) if horas else None
-    return orquestrador().resumo_operacao(desde)
+    return orquestrador().resumo_operacao(desde, rodada)
 
 
 @app.get("/operacao/atividade")

@@ -21,6 +21,7 @@ import asyncio
 import functools
 import inspect
 import json
+from contextvars import ContextVar
 import threading
 import time
 from dataclasses import dataclass, field
@@ -105,6 +106,14 @@ def _resumir(valor: Any, limite: int = 1500) -> Any:
     return valor if len(texto) <= limite else {"resumo": texto[:limite] + "…", "truncado": True}
 
 
+# Agente que está rodando nesta tarefa asyncio. Com delegações em paralelo (o Executivo chama dois
+# especialistas ao mesmo tempo), um campo compartilhado em `extras` seria sobrescrito e as ferramentas de
+# um especialista apareceriam como do outro; o ContextVar é copiado por tarefa, então cada um fica com o seu.
+# Quem grava é a delegação (_delegar), que sabe qual especialista vai rodar; os hooks do SDK rodam em
+# tarefas próprias e não conseguem propagar o valor.
+AGENTE_ATUAL: ContextVar[str | None] = ContextVar("agente_atual", default=None)
+
+
 def ferramenta(nome_ator: str | None = None):
     """Transforma uma função Python em ferramenta do agente, com auditoria e limites.
 
@@ -118,7 +127,7 @@ def ferramenta(nome_ator: str | None = None):
 
         def antes(ctx: RunContextWrapper[Execucao], args: tuple, kwargs: dict) -> tuple[str, dict, str | None]:
             execucao = ctx.context
-            ator = nome_ator or execucao.extras.get("agente_atual", "agente")
+            ator = nome_ator or AGENTE_ATUAL.get() or execucao.extras.get("agente_atual", "agente")
             # O SDK pode passar os parâmetros por posição; normaliza para nomes.
             nomeados = dict(assinatura.bind(ctx, *args, **kwargs).arguments)
             nomeados.pop(primeiro)

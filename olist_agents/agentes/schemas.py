@@ -77,12 +77,14 @@ class PerguntaPlanejada(BaseModel):
 class SaidaExecutivo(BaseModel):
     """E2 — resposta à diretoria."""
     plano_investigacao: list[PerguntaPlanejada]
+    manchete: str
     resposta: str
     numeros_citados: list[Numero]
     recomendacao: str
     quem_decide: str
     suficiente: bool
     limitacoes: list[str]
+    proximas_perguntas: list[str]
 
 
 class Prioridade(BaseModel):

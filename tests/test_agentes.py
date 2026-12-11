@@ -169,10 +169,12 @@ class FluxoPedidoL1(unittest.TestCase):
 
 
 E2_OK = {"plano_investigacao": [{"agente": "logistico", "pergunta": "Taxa de atraso do RJ vs Brasil?"}],
+         "manchete": "O RJ atrasa o dobro do país",
          "resposta": "A nota do RJ é 3,87 contra 4,09 no país. A taxa de atraso do RJ é 13,5%, contra 6,8% no Brasil.",
          "numeros_citados": [{"indicador": "taxa de atraso RJ", "valor": "13,5%", "fonte": "logistico"}],
          "recomendacao": "Revisar prazos estimados para o RJ.", "quem_decide": "Gestão de operações",
-         "suficiente": True, "limitacoes": ["Dados históricos 2016–2018."]}
+         "suficiente": True, "limitacoes": ["Dados históricos 2016–2018."],
+         "proximas_perguntas": ["E em São Paulo?", "Quais sellers mais atrasam?"]}
 ANALISE = {"resposta": "RJ atrasa 13,47% contra 6,77% no Brasil.", "exemplos": [], "limitacoes": [],
            "numeros": [{"indicador": "taxa RJ", "valor": "13,47%", "fonte": "indicadores_de_entrega"}]}
 
@@ -206,6 +208,44 @@ class FluxoExecutivoE2(unittest.TestCase):
         self.assertIn("Logístico", delegacao["dados"]["para"])
         atores = {e["ator"] for e in eventos if e["tipo"] == "ferramenta.chamada"}
         self.assertTrue(any("analista" in a for a in atores))
+
+    def _perguntar(self, pergunta, conversa=None):
+        caso = self.orq.abrir_pergunta(pergunta, "diretor", conversa)
+        self.orq.executar_pergunta(caso["id"], pergunta)
+        return caso
+
+    def test_continuacao_leva_a_conversa_anterior_ao_executivo(self):
+        roteiro(*self._passos(E2_OK))
+        primeiro = self._perguntar("Por que a nota média do Rio de Janeiro está abaixo da média nacional?")
+        modelo = roteiro(*self._passos(E2_OK))
+        segundo = self._perguntar("E em São Paulo?", primeiro["conversa_id"])
+        self.assertEqual(segundo["conversa_id"], primeiro["conversa_id"])
+        self.assertEqual(self.registro.obter_caso(segundo["id"])["status"], "concluido")
+        contexto = next(e for e in self.registro.listar_eventos(segundo["id"]) if e["tipo"] == "executivo.contexto")
+        self.assertEqual(contexto["dados"]["trocas"], 1)
+        self.assertIn("Rio de Janeiro", str(modelo.calls[0]))
+        self.assertIn("E em São Paulo?", str(modelo.calls[0]))
+
+    def test_encerrar_guarda_a_memoria_e_a_proxima_conversa_recebe(self):
+        roteiro(*self._passos(E2_OK))
+        primeiro = self._perguntar("Por que a nota média do Rio de Janeiro está abaixo da média nacional?")
+        conversa = self.orq.encerrar_conversa(primeiro["conversa_id"], "diretor")
+        self.assertEqual(conversa["memoria"][0]["conclusao"], "O RJ atrasa o dobro do país")
+        modelo = roteiro(*self._passos(E2_OK))
+        novo = self._perguntar("Lembra do RJ? Compare com o Sul.", primeiro["conversa_id"])
+        self.assertNotEqual(novo["conversa_id"], primeiro["conversa_id"])  # conversa encerrada não é reaberta
+        eventos = self.registro.listar_eventos(novo["id"])
+        self.assertTrue(any(e["tipo"] == "executivo.memoria" for e in eventos))
+        self.assertFalse(any(e["tipo"] == "executivo.contexto" for e in eventos))
+        self.assertIn("O RJ atrasa o dobro do país", str(modelo.calls[0]))
+
+    def test_conversa_esquecida_sai_da_memoria(self):
+        roteiro(*self._passos(E2_OK))
+        primeiro = self._perguntar("Por que a nota média do Rio de Janeiro está abaixo da média nacional?")
+        self.orq.encerrar_conversa(primeiro["conversa_id"], "diretor")
+        self.registro.esquecer_conversa(primeiro["conversa_id"])
+        self.assertEqual(self.registro.listar_memorias("diretor"), [])
+        self.assertIsNotNone(self.registro.obter_conversa(primeiro["conversa_id"])["esquecida_em"])  # não apaga
 
     def test_numero_inventado_e_recusado(self):
         inventada = dict(E2_OK, resposta="O RJ tem 47% de reclamações sobre entrega e taxa de 13,5%.")

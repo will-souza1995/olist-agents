@@ -55,6 +55,7 @@ export type Caso = {
   criado_por: string;
   criado_em: string;
   atualizado_em: string;
+  conversa_id?: string | null;
   resultado: Record<string, any> | null;
   custo_usd?: number;
   origem?: "manual" | "reproducao_historica" | "pergunta_diretoria";

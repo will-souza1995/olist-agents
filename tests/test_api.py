@@ -54,5 +54,13 @@ class Api(unittest.TestCase):
         self.assertEqual(longa.status_code, 422)
 
 
+class ResumoOperacao(unittest.TestCase):
+    def test_resumo_traz_concordancia_e_filtra_rodada(self):
+        orq = Orquestrador(RegistroMemoria(), DadosFalsos())
+        r = orq.resumo_operacao(rodada_id="rod-inexistente")
+        self.assertEqual(r["casos"], 0)
+        self.assertEqual(r["concordancia"], {"decididas": 0, "como_o_agente": 0, "com_ajuste": 0, "discordou": 0, "taxa": None})
+
+
 if __name__ == "__main__":
     unittest.main()

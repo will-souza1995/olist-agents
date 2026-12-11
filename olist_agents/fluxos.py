@@ -11,6 +11,8 @@ chamado em segundo plano pela API. Toda etapa vira evento no registro do caso.
 """
 from __future__ import annotations
 
+import json
+
 import os
 import re
 from datetime import datetime, timedelta, timezone
@@ -719,11 +721,81 @@ class Orquestrador:
         self._emitir(caso_id, REGRA, "caso.atualizado", status=status)
 
     # ---- E2 / E1: Executivo -------------------------------------------------------
-    def abrir_pergunta(self, pergunta: str, usuario: str) -> dict[str, Any]:
+    def _conversa_para(self, usuario: str, conversa_id: str | None) -> str:
+        """Conversa aberta indicada pela tela; se não houver (ou já encerrada), começa uma nova."""
+        conversa = self.registro.obter_conversa(conversa_id) if conversa_id else None
+        if not conversa or conversa.get("encerrada_em") or conversa.get("usuario") != usuario:
+            conversa = self.registro.criar_conversa(usuario)
+        return conversa["id"]
+
+    def abrir_pergunta(self, pergunta: str, usuario: str, conversa_id: str | None = None) -> dict[str, Any]:
+        conversa = self._conversa_para(usuario, conversa_id)
         caso = self.registro.criar_caso("pergunta", pergunta[:120], usuario, referencia=None, etapa="planejamento",
-                                        origem="pergunta_diretoria")
-        self._emitir(caso["id"], "humano:" + usuario, "caso.aberto", tipo="pergunta", pergunta=pergunta)
+                                        origem="pergunta_diretoria", conversa_id=conversa)
+        self._emitir(caso["id"], "humano:" + usuario, "caso.aberto", tipo="pergunta", pergunta=pergunta,
+                     conversa_id=conversa)
         return caso
+
+    @staticmethod
+    def _saida(caso: dict[str, Any]) -> dict[str, Any]:
+        resultado = caso.get("resultado") or {}
+        if isinstance(resultado, str):
+            resultado = json.loads(resultado)
+        return resultado.get("saida") or {}
+
+    def _pergunta_completa(self, caso: dict[str, Any]) -> str:
+        abertura = next((e for e in self.registro.listar_eventos(caso["id"]) if e["tipo"] == "caso.aberto"), None)
+        return ((abertura or {}).get("dados") or {}).get("pergunta") or caso["titulo"]
+
+    @staticmethod
+    def _conclusao(saida: dict[str, Any]) -> str:
+        """Manchete do E2; nas respostas antigas, a primeira frase da resposta."""
+        if saida.get("manchete"):
+            return saida["manchete"].strip()
+        resposta = (saida.get("resposta") or "").strip()
+        primeira = re.split(r"(?<=[.!?])\s", resposta, maxsplit=1)[0]
+        return primeira[:220]
+
+    def _trocas_anteriores(self, caso: dict[str, Any], limite: int = 2) -> list[dict[str, str]]:
+        """Perguntas já respondidas nesta conversa (mais antiga primeiro), para perguntas de continuação."""
+        if not caso.get("conversa_id"):
+            return []
+        anteriores = [c for c in self.registro.listar_casos(limite=50, tipo="pergunta", conversa_id=caso["conversa_id"])
+                      if c["id"] != caso["id"] and c["status"] == "concluido" and self._saida(c).get("resposta")]
+        trocas = [{"caso_id": c["id"], "pergunta": self._pergunta_completa(c),
+                   "resposta": self._saida(c)["resposta"].strip()[:900]} for c in anteriores[:limite]]
+        return list(reversed(trocas))
+
+    def _memoria_para(self, usuario: str) -> list[dict[str, Any]]:
+        """Conclusões das conversas encerradas (mais recentes primeiro), que não foram esquecidas."""
+        itens: list[dict[str, Any]] = []
+        for conversa in self.registro.listar_memorias(usuario, limite=5):
+            memoria = conversa.get("memoria") or []
+            if isinstance(memoria, str):
+                memoria = json.loads(memoria)
+            for item in memoria:
+                itens.append({**item, "conversa_id": conversa["id"], "quando": str(conversa["encerrada_em"])[:10]})
+        return itens[:8]
+
+    def encerrar_conversa(self, conversa_id: str, usuario: str) -> dict[str, Any]:
+        """Encerra a sessão e guarda a memória: o que foi perguntado e a conclusão de cada resposta (sem LLM)."""
+        conversa = self.registro.obter_conversa(conversa_id)
+        if not conversa or conversa["usuario"] != usuario:
+            raise CasoRecusado("Conversa inexistente.")
+        if conversa.get("encerrada_em"):
+            return conversa
+        memoria = []
+        for c in reversed(self.registro.listar_casos(limite=50, conversa_id=conversa_id)):
+            saida = self._saida(c)
+            if c["status"] != "concluido":
+                continue
+            if c["tipo"] == "pergunta" and (saida.get("numeros_citados") or saida.get("recomendacao")):
+                memoria.append({"pergunta": self._pergunta_completa(c), "conclusao": self._conclusao(saida),
+                                "caso_id": c["id"]})
+            elif c["tipo"] == "resumo" and saida.get("prioridades"):
+                memoria.append({"pergunta": "Quais são as 3 prioridades agora?", "caso_id": c["id"],
+                                "conclusao": "; ".join(p["titulo"] for p in saida["prioridades"])[:300]})
+        return self.registro.encerrar_conversa(conversa_id, memoria) or self.registro.obter_conversa(conversa_id)
 
     def _classificar_escopo(self, pergunta: str, caso_id: str) -> dict[str, str]:
         """Classificador barato (guardrail de escopo), com custo registrado como execução própria."""
@@ -753,11 +825,27 @@ class Orquestrador:
     def executar_pergunta(self, caso_id: str, pergunta: str) -> None:
         caso = self.registro.obter_caso(caso_id)
         self.registro.atualizar_caso(caso_id, status="em_andamento", etapa="investigacao")
+        partes = []
+        memoria = self._memoria_para(caso["criado_por"])
+        if memoria:
+            partes.append("Memória de conversas anteriores (conclusões já discutidas; use para entender referências "
+                          "como \"lembra do RJ?\", nunca como fonte de números):\n" + "\n".join(
+                              f"- {m['quando']}: {m['pergunta']} → {m['conclusao']}" for m in memoria))
+            self._emitir(caso_id, "Agente Executivo", "executivo.memoria", itens=len(memoria),
+                         perguntas=[m["pergunta"][:120] for m in memoria])
+        trocas = self._trocas_anteriores(caso)
+        if trocas:
+            partes.append("Conversa até aqui (use só para entender a pergunta atual; reconfira com os agentes "
+                          "qualquer número que for usar):\n" + "\n".join(
+                              f"- Diretor: {t['pergunta']}\n  Executivo: {t['resposta']}" for t in trocas))
+            self._emitir(caso_id, "Agente Executivo", "executivo.contexto", trocas=len(trocas),
+                         perguntas=[t["pergunta"][:160] for t in trocas])
+        com_contexto = "\n\n".join([*partes, f"Pergunta atual do diretor: {pergunta}"]) if partes else pergunta
         # ameaças (SQL, injeção, dado pessoal) seguem para o tripwire do guardrail de entrada, sem LLM;
         # o resto passa pelo classificador: conversa e fora do escopo são respondidas e redirecionadas.
         if self.classificador and not validar_pergunta(pergunta):
             try:
-                escopo = self.classificador(pergunta, caso_id)
+                escopo = self.classificador(com_contexto, caso_id)
             except FalhaTecnica as erro:
                 self.registro.atualizar_caso(caso_id, status="falhou", resultado={"erro": str(erro)})
                 self._emitir(caso_id, REGRA, "caso.falhou", motivo=str(erro),
@@ -777,13 +865,14 @@ class Orquestrador:
                              decisao="respondido sem acionar os agentes (sem custo além da classificação)")
                 return
         execucao = self._execucao(caso_id, pergunta=pergunta)
-        saida = self._rodar(caso, executivo.agente_e2, pergunta, execucao).model_dump()
+        saida = self._rodar(caso, executivo.agente_e2, com_contexto, execucao).model_dump()
         self.registro.atualizar_caso(caso_id, status="concluido", etapa="respondida", resultado={"saida": saida})
         self._emitir(caso_id, REGRA, "caso.atualizado", status="concluido")
 
-    def abrir_resumo(self, usuario: str) -> dict[str, Any]:
+    def abrir_resumo(self, usuario: str, conversa_id: str | None = None) -> dict[str, Any]:
+        conversa = self._conversa_para(usuario, conversa_id)
         caso = self.registro.criar_caso("resumo", f"Resumo executivo · {datetime.now():%d/%m %H:%M}", usuario,
-                                        etapa="consolidacao", origem="pergunta_diretoria")
+                                        etapa="consolidacao", origem="pergunta_diretoria", conversa_id=conversa)
         self._emitir(caso["id"], "humano:" + usuario, "caso.aberto", tipo="resumo")
         return caso
 
@@ -978,9 +1067,9 @@ class Orquestrador:
                           _primeira_frase(motivos[0] if motivos else erro))
         return {"agente": agente, "explicacao": explicacao, "tecnico": motivos or [erro]}
 
-    def resumo_operacao(self, desde: datetime | None = None) -> dict[str, Any]:
+    def resumo_operacao(self, desde: datetime | None = None, rodada_id: str | None = None) -> dict[str, Any]:
         """Indicadores da operação, só sobre casos operacionais (avaliações e pedidos)."""
-        casos = [c for c in self.registro.listar_casos(limite=1000) if c["tipo"] in ("avaliacao", "pedido")
+        casos = [c for c in self.registro.listar_casos(limite=1000, rodada_id=rodada_id) if c["tipo"] in ("avaliacao", "pedido")
                  and (desde is None or _dt(c["criado_em"]) >= desde)]
         aprovacoes = [a for a in self.registro.listar_aprovacoes() if a.get("tipo", "") != "pergunta"]
         com_pessoa = {a["caso_id"] for a in aprovacoes}
@@ -1006,4 +1095,23 @@ class Orquestrador:
             "minutos_ate_decisao_mediana": sorted(minutos)[len(minutos) // 2] if minutos else None,
             "custo_medio_usd": sum(custos) / len(custos) if custos else None,
             "custo_total_usd": sum(custos),
+            "concordancia": self._concordancia(decididas),
         }
+
+    # Encerramentos técnicos (bug ou abertura por engano) não são discordância com o agente.
+    TECNICAS = ("Encerrada: pendência gerada por um bug", "Aberta por engano")
+
+    def _concordancia(self, decididas: list[dict[str, Any]]) -> dict[str, Any]:
+        """Quantas vezes a pessoa concordou com o agente: base para dar mais autonomia por evidência."""
+        validas = [a for a in decididas if a["status"] in ("aprovada", "rejeitada")
+                   and not (a.get("nota") or "").startswith(self.TECNICAS)]
+        editadas_casos = set()
+        for caso_id in {a["caso_id"] for a in validas if a["status"] == "aprovada"}:
+            if any(e["tipo"] == "contato.registrado" and str(e["ator"]).startswith("humano:") and (e["dados"] or {}).get("editada")
+                   for e in self.registro.listar_eventos(caso_id)):
+                editadas_casos.add(caso_id)
+        aprovadas = [a for a in validas if a["status"] == "aprovada"]
+        ajustadas = sum(1 for a in aprovadas if a["caso_id"] in editadas_casos)
+        return {"decididas": len(validas), "como_o_agente": len(aprovadas) - ajustadas, "com_ajuste": ajustadas,
+                "discordou": len(validas) - len(aprovadas),
+                "taxa": len(aprovadas) / len(validas) if validas else None}

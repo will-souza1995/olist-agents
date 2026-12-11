@@ -5,7 +5,9 @@ import {
   PanelLeftClose, PanelLeftOpen, PlayCircle, Search, Sparkles, type LucideIcon,
 } from "lucide-react";
 import { get, type Aprovacao, type Caso, type Saude } from "./api";
-import { Agentes, CasoDetalhe, Casos, Custos, Executivo, ir } from "./paginas";
+import { CasoDetalhe, Casos, Custos, ir } from "./paginas";
+import { Agentes } from "./agentes";
+import { Executivo } from "./executivo";
 import { Simulador } from "./simulador";
 import { ATOR_DO_TIPO, Avatar, fmtUsd, TIPOS } from "./ui";
 import { Decisoes, DetalheDecisao, Hoje } from "./operacao";
@@ -40,18 +42,6 @@ function useRota() {
     return () => window.removeEventListener("hashchange", mudar);
   }, []);
   return rota;
-}
-
-function Logo() {
-  return (
-    <svg className="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden>
-      <rect width="32" height="32" rx="8" className="logo-fundo" />
-      <path d="M9 21 L16 11 L23 21" className="logo-traco" />
-      <circle cx="9" cy="21" r="2.6" className="logo-no" />
-      <circle cx="16" cy="11" r="2.6" className="logo-no centro" />
-      <circle cx="23" cy="21" r="2.6" className="logo-no" />
-    </svg>
-  );
 }
 
 // ---- busca rápida (Ctrl+K) -------------------------------------------------------------
@@ -216,9 +206,9 @@ function App() {
     <div className={`app${recolhido ? " recolhido" : ""}`}>
       <nav className="menu" aria-label="Menu principal">
         <div className="marca">
-          <Logo />
+          <img className="logo-olist" src="/olist-logo.svg" alt="Olist" />
           <div className="marca-texto">
-            <strong>Olist Agents</strong>
+            <strong>Projeto agêntico</strong>
             <span>FIAP · Fase 3</span>
           </div>
         </div>
@@ -251,7 +241,7 @@ function App() {
           <div className="saude">
             <span className={`ponto ${saude?.status === "ok" ? "ok" : "critico"}`} />
             <Database size={14} />
-            <span className="item-texto">{saude ? `banco ${saude.status}` : "API indisponível"}</span>
+            <span className="item-texto">{!saude ? "API indisponível" : saude.status === "ok" ? "Banco Online" : "Banco com falha"}</span>
           </div>
           <div className="saude">
             <span className={`ponto ${llm ? "ok" : "atencao"}`} />

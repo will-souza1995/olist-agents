@@ -59,17 +59,19 @@ class RegistroMemoria:
         self.solicitacoes_: dict[str, dict[str, Any]] = {}
         self.respostas_: list[dict[str, Any]] = []
         self.rodadas_: dict[str, dict[str, Any]] = {}
+        self.conversas_: dict[str, dict[str, Any]] = {}
 
     # casos
     def criar_caso(self, tipo: str, titulo: str, criado_por: str, referencia: str | None = None,
                    etapa: str | None = None, risco: str | None = None, status: str = "aberto",
                    origem: str = "manual", data_historica: datetime | None = None,
-                   rodada_id: str | None = None) -> dict[str, Any]:
+                   rodada_id: str | None = None, conversa_id: str | None = None) -> dict[str, Any]:
         with self._lock:
             caso = {"id": novo_id("caso"), "tipo": tipo, "referencia": referencia, "titulo": titulo,
                     "status": status, "etapa": etapa, "risco": risco, "criado_por": criado_por,
                     "criado_em": agora(), "atualizado_em": agora(), "resultado": None, "origem": origem,
-                    "data_historica": data_historica, "rodada_id": rodada_id, "prioridade": None,
+                    "data_historica": data_historica, "rodada_id": rodada_id, "conversa_id": conversa_id,
+                    "prioridade": None,
                     "natureza": None, "responsavel_atual": None, "versao": 1}
             self.casos[caso["id"]] = caso
             self.eventos[caso["id"]] = []
@@ -109,10 +111,44 @@ class RegistroMemoria:
         return _retrato([(c["status"], c["etapa"]) for c in self.casos.values() if c["tipo"] in TIPOS_DA_FILA])
 
     def listar_casos(self, limite: int = 100, tipo: str | None = None,
-                     rodada_id: str | None = None) -> list[dict[str, Any]]:
+                     rodada_id: str | None = None, conversa_id: str | None = None) -> list[dict[str, Any]]:
         casos = [c for c in self.casos.values()
-                 if (not tipo or c["tipo"] == tipo) and (not rodada_id or c.get("rodada_id") == rodada_id)]
+                 if (not tipo or c["tipo"] == tipo) and (not rodada_id or c.get("rodada_id") == rodada_id)
+                 and (not conversa_id or c.get("conversa_id") == conversa_id)]
         return [dict(c) for c in sorted(casos, key=lambda c: c["criado_em"], reverse=True)[:limite]]
+
+    # conversas com o Executivo (memória entre conversas)
+    def criar_conversa(self, usuario: str) -> dict[str, Any]:
+        with self._lock:
+            conversa = {"id": novo_id("conv"), "usuario": usuario, "criada_em": agora(), "encerrada_em": None,
+                        "esquecida_em": None, "memoria": None}
+            self.conversas_[conversa["id"]] = conversa
+            return dict(conversa)
+
+    def obter_conversa(self, conversa_id: str) -> dict[str, Any] | None:
+        conversa = self.conversas_.get(conversa_id)
+        return dict(conversa) if conversa else None
+
+    def encerrar_conversa(self, conversa_id: str, memoria: list[dict[str, Any]]) -> dict[str, Any] | None:
+        with self._lock:
+            conversa = self.conversas_.get(conversa_id)
+            if not conversa or conversa["encerrada_em"]:
+                return None
+            conversa.update(encerrada_em=agora(), memoria=json.loads(_json(memoria)))
+            return dict(conversa)
+
+    def esquecer_conversa(self, conversa_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            conversa = self.conversas_.get(conversa_id)
+            if not conversa or conversa["esquecida_em"]:
+                return None
+            conversa["esquecida_em"] = agora()
+            return dict(conversa)
+
+    def listar_memorias(self, usuario: str, limite: int = 5) -> list[dict[str, Any]]:
+        lista = [c for c in self.conversas_.values() if c["usuario"] == usuario and c["encerrada_em"]
+                 and not c["esquecida_em"] and c["memoria"]]
+        return [dict(c) for c in sorted(lista, key=lambda c: c["encerrada_em"], reverse=True)[:limite]]
 
     # eventos
     def emitir(self, caso_id: str, ator: str, tipo: str, dados: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -129,7 +165,8 @@ class RegistroMemoria:
 
     def eventos_recentes(self, tipos: list[str], limite: int = 40) -> list[dict[str, Any]]:
         todos = [{**e, "caso_id": cid, "titulo": self.casos[cid]["titulo"], "caso_tipo": self.casos[cid]["tipo"],
-                  "natureza": self.casos[cid].get("natureza")}
+                  "natureza": self.casos[cid].get("natureza"), "data_historica": self.casos[cid].get("data_historica"),
+                  "rodada_id": self.casos[cid].get("rodada_id")}
                  for cid, lista in self.eventos.items() if cid in self.casos for e in lista if e["tipo"] in tipos]
         return sorted(todos, key=lambda e: (e["em"], e["seq"]), reverse=True)[:limite]
 
@@ -247,13 +284,13 @@ class RegistroPostgres(RegistroMemoria):
         self._lock = threading.RLock()
 
     def criar_caso(self, tipo, titulo, criado_por, referencia=None, etapa=None, risco=None, status="aberto",
-                   origem="manual", data_historica=None, rodada_id=None):
+                   origem="manual", data_historica=None, rodada_id=None, conversa_id=None):
         with db.registro() as cur:
             cur.execute("""INSERT INTO agentes.casos (id, tipo, referencia, titulo, status, etapa, risco, criado_por,
-                                                      origem, data_historica, rodada_id)
-                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
+                                                      origem, data_historica, rodada_id, conversa_id)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
                         (novo_id("caso"), tipo, referencia, titulo, status, etapa, risco, criado_por, origem,
-                         data_historica, rodada_id))
+                         data_historica, rodada_id, conversa_id))
             return cur.fetchone()
 
     def atualizar_caso(self, caso_id, **campos):
@@ -302,13 +339,45 @@ class RegistroPostgres(RegistroMemoria):
                               AND status IN ('recebido', 'em_triagem', 'delegado', 'em_investigacao', 'em_avaliacao')""")
             return _retrato([(r["status"], r["etapa"]) for r in cur.fetchall()])
 
-    def listar_casos(self, limite=100, tipo=None, rodada_id=None):
+    def listar_casos(self, limite=100, tipo=None, rodada_id=None, conversa_id=None):
         with db.registro() as cur:
             cur.execute("""SELECT c.*, coalesce(sum(e.custo_usd), 0) AS custo_usd
                              FROM agentes.casos c LEFT JOIN agentes.execucoes e ON e.caso_id = c.id
                             WHERE (%s::text IS NULL OR c.tipo = %s) AND (%s::text IS NULL OR c.rodada_id = %s)
+                              AND (%s::text IS NULL OR c.conversa_id = %s)
                             GROUP BY c.id ORDER BY c.criado_em DESC LIMIT %s""",
-                        (tipo, tipo, rodada_id, rodada_id, limite))
+                        (tipo, tipo, rodada_id, rodada_id, conversa_id, conversa_id, limite))
+            return cur.fetchall()
+
+    def criar_conversa(self, usuario):
+        with db.registro() as cur:
+            cur.execute("INSERT INTO agentes.conversas (id, usuario) VALUES (%s, %s) RETURNING *",
+                        (novo_id("conv"), usuario))
+            return cur.fetchone()
+
+    def obter_conversa(self, conversa_id):
+        with db.registro() as cur:
+            cur.execute("SELECT * FROM agentes.conversas WHERE id = %s", (conversa_id,))
+            return cur.fetchone()
+
+    def encerrar_conversa(self, conversa_id, memoria):
+        with db.registro() as cur:
+            cur.execute("""UPDATE agentes.conversas SET encerrada_em = now(), memoria = %s::jsonb
+                            WHERE id = %s AND encerrada_em IS NULL RETURNING *""", (_json(memoria), conversa_id))
+            return cur.fetchone()
+
+    def esquecer_conversa(self, conversa_id):
+        with db.registro() as cur:
+            cur.execute("""UPDATE agentes.conversas SET esquecida_em = now()
+                            WHERE id = %s AND esquecida_em IS NULL RETURNING *""", (conversa_id,))
+            return cur.fetchone()
+
+    def listar_memorias(self, usuario, limite=5):
+        with db.registro() as cur:
+            cur.execute("""SELECT * FROM agentes.conversas
+                            WHERE usuario = %s AND encerrada_em IS NOT NULL AND esquecida_em IS NULL
+                              AND memoria IS NOT NULL AND jsonb_array_length(memoria) > 0
+                            ORDER BY encerrada_em DESC LIMIT %s""", (usuario, limite))
             return cur.fetchall()
 
     def emitir(self, caso_id, ator, tipo, dados=None):
@@ -331,7 +400,8 @@ class RegistroPostgres(RegistroMemoria):
 
     def eventos_recentes(self, tipos, limite=40):
         with db.registro() as cur:
-            cur.execute("""SELECT e.caso_id, e.seq, e.em, e.ator, e.tipo, e.dados, c.titulo, c.tipo AS caso_tipo, c.natureza
+            cur.execute("""SELECT e.caso_id, e.seq, e.em, e.ator, e.tipo, e.dados, c.titulo, c.tipo AS caso_tipo, c.natureza,
+                                  c.data_historica, c.rodada_id
                              FROM agentes.eventos e JOIN agentes.casos c ON c.id = e.caso_id
                             WHERE e.tipo = ANY(%s) ORDER BY e.em DESC, e.seq DESC LIMIT %s""", (list(tipos), limite))
             return cur.fetchall()

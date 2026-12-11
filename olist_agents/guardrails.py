@@ -339,6 +339,8 @@ agente_escopo = Agent(
         "- operacao: perguntas sobre pedidos, entregas, atrasos, logística, sellers, categorias, estados, "
         "avaliações e satisfação de clientes, recompra, casos em acompanhamento e recomendações para a gestão. "
         "Se a mensagem mistura saudação e uma pergunta da operação, é operacao.\n"
+        "Se vier a conversa até aqui, classifique a pergunta atual nesse contexto: continuações curtas de uma "
+        "pergunta da operação (\"e em SP?\", \"e no ano seguinte?\") são operacao.\n"
         "- conversa: só saudação, agradecimento, despedida ou pergunta sobre o que o Executivo faz.\n"
         "- fora_do_escopo: qualquer outro assunto (piadas, poemas, programação, política, esportes, "
         "conhecimentos gerais).\n"

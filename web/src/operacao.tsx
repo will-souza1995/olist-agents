@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  AlarmClock, ArrowLeft, ArrowRightLeft, Bot, Check, ChevronDown, ChevronUp, CircleCheck, CircleX, Eye, Flame, Gavel, Hand, History,
-  Inbox, Package, PartyPopper, Pencil, PenLine, PlayCircle, Send, ShieldAlert, Sparkles, Star, Store, ThumbsDown, ThumbsUp, Timer,
+  AlarmClock, ArrowLeft, ArrowRight, ArrowRightLeft, Bot, Check, ChevronDown, ChevronUp, CircleCheck, CircleX, Eye, Flame, Gavel, Hand, History,
+  Inbox, Package, PartyPopper, Pause, Play, Pencil, PenLine, PlayCircle, Send, ShieldAlert, Sparkles, Star, Store, ThumbsDown, ThumbsUp, Timer,
   Truck, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { get, post, type Caso, type DetalheCaso, type Evento } from "./api";
 import { ir } from "./paginas";
 import { BotaoPrevia, previaDoCaso } from "./previa";
 import { assunto, FILA_CURTA, haQuanto, origem, PARTE, pedidoDe, primeiraFrase, REDATOR } from "./negocio";
+import { Confianca, corDe, duracaoReal, linhaDoTempo, MapaUF, quadroEm, ufDe, useReplay, type Concordancia, type Voo } from "./painel";
 import { Aviso, Estado, Etiqueta, fmtData, fmtInt, fmtNum, fmtPct, movimentoReduzido, useContagem, useDados } from "./ui";
 
 function Estrelas({ nota }: { nota: number }) {
@@ -26,19 +27,39 @@ function PontoPrioridade({ nivel }: { nivel?: string | null }) {
 }
 
 // ---- Hoje ---------------------------------------------------------------------------------
-type Resumo = { casos: number; resolvidos_sem_pessoa: number; com_pessoa: number; pendencias: number; custo_total_usd: number };
-type Atividade = { caso_id: string; seq: number; em: string; ator: string; tipo: string; dados: Record<string, any>; titulo: string; caso_tipo: string; natureza: string | null };
+type Resumo = {
+  casos: number; resolvidos_sem_pessoa: number; com_pessoa: number; pendencias: number; custo_total_usd: number;
+  por_natureza: Record<string, number>; pendencias_por_responsavel: Record<string, number>;
+  minutos_ate_decisao_mediana: number | null; custo_medio_usd: number | null; concordancia: Concordancia;
+};
+type Atividade = { caso_id: string; seq: number; em: string; ator: string; tipo: string; dados: Record<string, any>; titulo: string;
+  caso_tipo: string; natureza: string | null; data_historica: string | null };
+type Rodada = { id: string; criada_em: string; inicio_simulado: string; processados: number; status: string };
 
-const PERIODOS: [string, number | null][] = [["Hoje", 24], ["7 dias", 24 * 7], ["Tudo", null]];
+const FILA_ICONE: Record<string, LucideIcon> = { CX: UserRound, "Gestor de contas": Store, "Gestão de operações": Package };
+const FEED_CURTO = 6;
+
+function tempoCurto(min: number | null | undefined) {
+  if (min == null) return "—";
+  if (min < 60) return `${Math.round(min)} min`;
+  const h = min / 60;
+  return h < 48 ? `${h.toFixed(h < 10 ? 1 : 0).replace(".", ",")} h` : `${Math.round(h / 24)} d`;
+}
 
 export function Hoje({ pendentes }: { pendentes: number }) {
-  const [periodo, setPeriodo] = useState(0);
-  const horas = PERIODOS[periodo][1];
-  const resumo = useDados(() => get<Resumo>(`/operacao/resumo${horas ? `?horas=${horas}` : ""}`), [horas]);
+  const rodadas = useDados(() => get<{ rodadas: Rodada[]; ativa: any }>("/reproducao/rodadas"));
+  const ultima = rodadas.dados?.rodadas?.find((r) => r.processados > 0);
+  const [periodo, setPeriodo] = useState<"ultima" | "tudo">("ultima");
+  const rodadaId = periodo === "ultima" && ultima ? ultima.id : null;
+  const resumo = useDados(() => get<Resumo>(`/operacao/resumo${rodadaId ? `?rodada=${rodadaId}` : ""}`), [rodadaId]);
+  const casos = useDados(() => get<Caso[]>(`/casos${rodadaId ? `?rodada=${rodadaId}` : ""}`), [rodadaId]);
+  const aprovacoes = useDados(() => get<{ caso_id: string }[]>("/aprovacoes?status="));
   const [atividade, setAtividade] = useState<Atividade[]>([]);
   const [rodando, setRodando] = useState<{ processados: number; limite: number } | null>(null);
+  const [verTudo, setVerTudo] = useState(false);
   const vistos = useRef<Set<string> | null>(null);
   const [novos, setNovos] = useState<Set<string>>(new Set());
+  const replay = useReplay(20_000);
 
   useEffect(() => {
     let vivo = true;
@@ -59,32 +80,80 @@ export function Hoje({ pendentes }: { pendentes: number }) {
       }
     };
     carregar();
-    const t = setInterval(() => { carregar(); resumo.recarregar(); }, 5000);
+    const t = setInterval(() => { carregar(); if (replay.t == null) resumo.recarregar(); }, 5000);
     return () => { vivo = false; clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [horas]);
+  }, [rodadaId, replay.t == null]);
+  useEffect(() => { replay.sair(); /* trocar de período encerra o replay */ }, [rodadaId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const comPessoa = useMemo(() => new Set((aprovacoes.dados || []).map((a) => a.caso_id)), [aprovacoes.dados]);
+  const linha = useMemo(() => (casos.dados ? linhaDoTempo(casos.dados, comPessoa) : null), [casos.dados, comPessoa]);
+  const q = replay.t != null && linha ? quadroEm(linha.itens, replay.t) : null;
 
   const r = resumo.dados;
-  const fechados = r ? r.resolvidos_sem_pessoa + r.com_pessoa : 0;
-  const autonomia = r && fechados ? r.resolvidos_sem_pessoa / fechados : 0;
+  const sozinhos = q ? q.resolvidos : r?.resolvidos_sem_pessoa ?? 0;
+  const pessoas = q ? q.pessoas : r?.com_pessoa ?? 0;
+  const chegaram = q ? q.chegaram : r?.casos ?? 0;
+  const fechados = sozinhos + pessoas;
+  const autonomia = fechados ? sozinhos / fechados : 0;
+  const naturezas = r ? Object.entries(r.por_natureza).filter(([k]) => k !== "—").sort((a, b) => b[1] - a[1]) : [];
+  const totalNat = naturezas.reduce((s, [, n]) => s + n, 0);
+  const filas = r ? Object.entries(r.pendencias_por_responsavel).sort((a, b) => b[1] - a[1]) : [];
+  const maxFila = Math.max(1, ...filas.map(([, n]) => n));
+  const feed = verTudo ? atividade : atividade.slice(0, FEED_CURTO);
+  const casosMapa = useMemo(() => {
+    const todos = casos.dados || [];
+    if (!q || !linha) return todos;
+    const chegados = new Set(linha.itens.filter((c) => c.chega <= q.t).map((c) => c.id));
+    return todos.filter((c) => chegados.has(c.id));
+  }, [casos.dados, q?.t, linha]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ufsVoando = useMemo(() => new Set((q?.voos || []).map((v) => ufDe(v.titulo)).filter(Boolean) as string[]), [q]);
 
   return (
     <div className="hoje">
       <header className="hoje-topo">
         <h1>Operação</h1>
-        <div className="segmentos pequeno">
-          {PERIODOS.map(([nome], i) => (
-            <button key={nome} className={periodo === i ? "ativo" : ""} onClick={() => setPeriodo(i)}>{nome}</button>
-          ))}
+        <div className="hoje-acoes">
+          <div className="segmentos pequeno">
+            {ultima && <button className={rodadaId ? "ativo" : ""} onClick={() => setPeriodo("ultima")}>Último dia simulado</button>}
+            <button className={!rodadaId ? "ativo" : ""} onClick={() => setPeriodo("tudo")}>Tudo</button>
+          </div>
+          <button className={`botao pequeno simular${rodando ? " rodando" : ""}`} onClick={() => ir("/simulador/dia")}>
+            <PlayCircle size={16} /> {rodando ? `Simulando · ${rodando.processados}/${rodando.limite}` : "Simular um dia"}
+          </button>
         </div>
       </header>
 
-      <section className="palco-op">
-        <FluxoOperacao chegaram={r?.casos ?? 0} sozinhos={r?.resolvidos_sem_pessoa ?? 0} pessoas={r?.com_pessoa ?? 0} autonomia={autonomia} ativo={!!rodando} />
+      <section className={`palco-op${q ? " em-replay" : ""}`}>
+        {linha && (
+          <div className="replay-barra">
+            {q ? (
+              <>
+                <button className="replay-botao" onClick={replay.tocando ? replay.pausar : replay.tocar} aria-label={replay.tocando ? "Pausar" : "Continuar"}>
+                  {replay.tocando ? <Pause size={15} /> : <Play size={15} />}
+                </button>
+                <span className="replay-relogio">
+                  <b>{linha.data ? fmtData(linha.data) : "rodada"}</b>
+                  <small>{duracaoReal(linha.realMs * q.t)} de {duracaoReal(linha.realMs)} reais</small>
+                </span>
+                <span className="replay-trilho"><i style={{ width: `${q.t * 100}%` }} /></span>
+                <button className="replay-botao" onClick={replay.sair} aria-label="Sair do replay"><X size={15} /></button>
+              </>
+            ) : (
+              <button className="replay-iniciar" onClick={replay.tocar}>
+                <Play size={14} /> Rever {rodadaId ? "o dia" : "tudo"} em 20s
+              </button>
+            )}
+          </div>
+        )}
+        <Anel valor={autonomia} resolvidos={sozinhos} total={fechados} />
+        <FluxoOperacao chegaram={chegaram} sozinhos={sozinhos} pessoas={pessoas} autonomia={autonomia} ativo={!!rodando || !!q?.voos.length}
+          voos={q ? q.voos : undefined} />
         <div className="palco-numeros">
-          <Numero valor={r?.casos} rotulo="casos tratados" />
-          <Numero valor={r ? autonomia * 100 : null} rotulo="resolvidos pelos agentes" formato={(v) => fmtPct(v, 0)} destaque />
-          <Numero valor={r?.pendencias} rotulo="esperando uma pessoa" />
+          <Numero valor={chegaram} rotulo="casos" icone={Inbox} />
+          <Numero valor={r?.custo_medio_usd != null ? r.custo_medio_usd * 100 : null} rotulo="custo por caso" icone={Sparkles}
+            formato={(v) => `${fmtNum(v, 1)}¢`} dica="centavos de dólar" />
+          <Numero valor={r?.minutos_ate_decisao_mediana ?? null} rotulo="até a pessoa decidir" icone={Timer} formato={(v) => tempoCurto(v)} />
         </div>
       </section>
 
@@ -92,44 +161,97 @@ export function Hoje({ pendentes }: { pendentes: number }) {
         <button className={`cta-decisoes${pendentes ? " tem" : ""}`} onClick={() => ir("/decisoes")}>
           <span className="cta-icone"><Gavel size={22} />{pendentes > 0 && <span className="cta-selo">{pendentes}</span>}</span>
           <span className="cta-texto">
-            <strong>{pendentes ? `${pendentes} ${pendentes === 1 ? "decisão espera" : "decisões esperam"} você` : "Nenhuma decisão pendente"}</strong>
-            <small>{pendentes ? "Leva segundos: os agentes já investigaram." : "Os agentes estão dando conta."}</small>
+            <strong>{pendentes ? `${pendentes} ${pendentes === 1 ? "decisão espera" : "decisões esperam"} você` : "Nada para decidir"}</strong>
+            {filas.length > 0 && (
+              <span className="cta-filas">
+                {filas.map(([f, n]) => {
+                  const I = FILA_ICONE[f] || UserRound;
+                  return <span key={f} className="cta-fila" style={{ ["--f" as any]: n / maxFila }}><I size={13} /> {FILA_CURTA[f] || f} <b>{n}</b><i /></span>;
+                })}
+              </span>
+            )}
           </span>
+          <ArrowRight size={18} className="cta-seta" />
         </button>
-        <button className="cta-reproducao" onClick={() => ir("/simulador/dia")}>
-          <PlayCircle size={20} />
-          {rodando ? <span><b>Simulando um dia de trabalho</b><small>{rodando.processados} de {rodando.limite} casos</small></span>
-            : <span><b>Simular um dia de trabalho</b><small>simulação com dados de 2016–2018</small></span>}
-          {rodando && <span className="ao-vivo" aria-hidden />}
-        </button>
+        <Confianca c={r?.concordancia} />
+      </div>
+
+      <div className="hoje-grade">
+        <section className="cartao-op" aria-label="Onde estão os clientes">
+          <h2>Onde estão os clientes</h2>
+          <MapaUF casos={casosMapa} destaque={ufsVoando} />
+        </section>
+        <section className="cartao-op motivos" aria-label="Por que os casos chegaram">
+          <h2>Por que chegaram</h2>
+          {totalNat > 0 ? (
+            <>
+              <div className="motivos-barra" role="img" aria-label={naturezas.map(([k, n]) => `${assunto(k)} ${n}`).join(", ")}>
+                {naturezas.map(([k, n], i) => (
+                  <span key={k} style={{ flexGrow: n, background: corDe(k), ["--i" as any]: i }} title={`${assunto(k)} · ${n}`} />
+                ))}
+              </div>
+              <ul className="motivos-lista">
+                {naturezas.slice(0, 8).map(([k, n]) => (
+                  <li key={k}><i style={{ background: corDe(k) }} />{assunto(k)}<b>{n}</b></li>
+                ))}
+              </ul>
+            </>
+          ) : <p className="mudo">Sem casos neste período.</p>}
+        </section>
       </div>
 
       <section className="feed">
-        <h2>O que aconteceu</h2>
-        {atividade.length === 0 && <div className="vazio"><Bot size={28} strokeWidth={1.4} /><span>Ainda não há atividade. Simule um dia de trabalho para ver os agentes em ação.</span></div>}
+        <header className="feed-topo">
+          <h2><span className="ao-vivo-ponto" aria-hidden /> Atividade</h2>
+          {atividade.length > FEED_CURTO && (
+            <button className="link" onClick={() => setVerTudo((v) => !v)}>
+              {verTudo ? <>menos <ChevronUp size={14} /></> : <>ver tudo ({atividade.length}) <ChevronDown size={14} /></>}
+            </button>
+          )}
+        </header>
+        {atividade.length === 0 && <div className="vazio"><Bot size={28} strokeWidth={1.4} /><span>Simule um dia para ver os agentes trabalhando.</span></div>}
         <ul>
-          {atividade.map((e) => {
+          {feed.map((e, i) => {
             const k = `${e.caso_id}:${e.seq}`;
             const f = fraseAtividade(e);
             const Icone = f.icone;
             return (
-              <li key={k} className={`feed-item${novos.has(k) ? " novo" : ""}`} onClick={() => ir(`/casos/${e.caso_id}`)}>
+              <li key={k} className={`feed-item${novos.has(k) ? " novo" : ""}`} style={{ ["--i" as any]: i }} onClick={() => ir(`/casos/${e.caso_id}`)}>
                 <span className={`feed-icone ${f.tom}`}><Icone size={15} /></span>
                 <span className="feed-texto">
                   <b>{f.texto}</b>
-                  <small>{assunto(e.natureza, e.titulo)} · {origem(e.titulo)}</small>
-                  {e.tipo === "contato.registrado" && (e.dados.parte === "cliente" || e.dados.parte === "seller") &&
-                    <BotaoPrevia rotulo={e.dados.parte === "seller" ? "ver como o seller recebeu" : "ver o e-mail do cliente"} carregar={() => previaDoCaso(e.caso_id, e.dados.parte)} />}
-                  {e.tipo === "caso.escalado" &&
-                    <BotaoPrevia dados={{ parte: "equipe", responsavel: e.dados.responsavel, assunto: assunto(e.natureza, e.titulo), pedido: pedidoDe(e.titulo), mensagem: primeiraFrase(e.dados.motivo), em: e.em, casoId: e.caso_id }} />}
+                  <small><i style={{ background: corDe(e.natureza) }} />{assunto(e.natureza, e.titulo)} · {origem(e.titulo)}</small>
                 </span>
-                <time>{haQuanto(e.em)}</time>
+                {e.tipo === "contato.registrado" && (e.dados.parte === "cliente" || e.dados.parte === "seller") &&
+                  <span onClick={(ev) => ev.stopPropagation()}><BotaoPrevia rotulo={e.dados.parte === "seller" ? "ver mensagem" : "ver e-mail"} carregar={() => previaDoCaso(e.caso_id, e.dados.parte)} /></span>}
+                {e.tipo === "caso.escalado" &&
+                  <span onClick={(ev) => ev.stopPropagation()}><BotaoPrevia rotulo="ver alerta" dados={{ parte: "equipe", responsavel: e.dados.responsavel, assunto: assunto(e.natureza, e.titulo), pedido: pedidoDe(e.titulo), mensagem: primeiraFrase(e.dados.motivo), em: e.data_historica || e.em, casoId: e.caso_id }} /></span>}
+                <time title={`processado ${haQuanto(e.em)}`}>{e.data_historica ? fmtData(e.data_historica) : haQuanto(e.em)}</time>
               </li>
             );
           })}
         </ul>
       </section>
     </div>
+  );
+}
+
+// Anel de autonomia: quanto os agentes fecharam sem precisar de ninguém.
+function Anel({ valor, resolvidos, total }: { valor: number; resolvidos: number; total: number }) {
+  const v = useContagem(valor * 100, 500);
+  const R = 54, C = 2 * Math.PI * R;
+  return (
+    <figure className="anel-op" aria-label={`${Math.round(valor * 100)}% resolvidos sem pessoa`}>
+      <svg viewBox="0 0 140 140" width="150" height="150">
+        <circle cx="70" cy="70" r={R} className="anel-op-trilho" />
+        <circle cx="70" cy="70" r={R} className="anel-op-valor" strokeDasharray={C} strokeDashoffset={C * (1 - v / 100)} transform="rotate(-90 70 70)" />
+      </svg>
+      <figcaption>
+        <strong>{total ? `${Math.round(v)}%` : "—"}</strong>
+        <span>sem pessoa</span>
+        <small>{resolvidos} de {total}</small>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -149,22 +271,23 @@ function fraseAtividade(e: Atividade): { texto: string; icone: LucideIcon; tom: 
   }
 }
 
-function Numero({ valor, rotulo, formato = (v: number) => fmtInt(v), destaque }: {
-  valor: number | null | undefined; rotulo: string; formato?: (v: number) => string; destaque?: boolean;
+function Numero({ valor, rotulo, formato = (v: number) => fmtInt(v), icone: Icone, dica }: {
+  valor: number | null | undefined; rotulo: string; formato?: (v: number) => string; icone: LucideIcon; dica?: string;
 }) {
   const v = useContagem(valor ?? null);
   return (
-    <div className={`numero${destaque ? " destaque" : ""}`}>
+    <div className="numero" title={dica}>
+      <span className="numero-icone"><Icone size={16} /></span>
       <strong>{valor == null ? "—" : formato(v)}</strong>
       <span>{rotulo}</span>
     </div>
   );
 }
 
-// Ilustração animada: casos chegam, passam pelos agentes e a maioria sai resolvida;
-// uma parte desvia para uma pessoa. A proporção de bolinhas segue os números reais.
-function FluxoOperacao({ chegaram, sozinhos, pessoas, autonomia, ativo }: {
-  chegaram: number; sozinhos: number; pessoas: number; autonomia: number; ativo: boolean;
+// Ilustração animada: casos chegam, passam pelos agentes e a maioria sai resolvida; uma parte desvia para uma pessoa.
+// Fora do replay as bolinhas seguem a proporção real; no replay cada bolinha é um caso real (clique para abrir).
+function FluxoOperacao({ chegaram, sozinhos, pessoas, autonomia, ativo, voos }: {
+  chegaram: number; sozinhos: number; pessoas: number; autonomia: number; ativo: boolean; voos?: Voo[];
 }) {
   const parado = movimentoReduzido();
   const total = 10;
@@ -172,21 +295,41 @@ function FluxoOperacao({ chegaram, sozinhos, pessoas, autonomia, ativo }: {
   const passo = paraPessoa ? total / paraPessoa : Infinity;
   const caminhoA = "M70 110 C 170 110, 190 110, 300 110 C 410 110, 430 60, 540 60";
   const caminhoB = "M70 110 C 170 110, 190 110, 300 110 C 410 110, 430 160, 540 160";
+  const refA = useRef<SVGPathElement>(null);
+  const refB = useRef<SVGPathElement>(null);
   const dur = ativo ? 3.2 : 5;
   const bolinhas = Array.from({ length: total }, (_, i) => ({ i, pessoa: paraPessoa > 0 && Math.floor(i / passo) !== Math.floor((i + 1) / passo) }));
+  const ponto = (v: Voo) => {
+    const el = v.pessoa ? refB.current : refA.current;
+    if (!el) return { x: 70, y: 110 };
+    // fica mais tempo "sendo investigado" no meio do caminho, como os agentes de verdade
+    const p = v.p < 0.2 ? v.p * 2.25 : v.p < 0.8 ? 0.45 + (v.p - 0.2) * 0.1667 : 0.55 + (v.p - 0.8) * 2.25;
+    const pt = el.getPointAtLength(el.getTotalLength() * p);
+    return { x: pt.x, y: pt.y };
+  };
   return (
     <svg className={`fluxo-op${ativo ? " ativo" : ""}`} viewBox="0 0 620 220" role="img"
       aria-label={`${chegaram} casos chegaram, ${sozinhos} resolvidos pelos agentes, ${pessoas} com uma pessoa`}>
-      <path d={caminhoA} className="trilha" />
-      <path d={caminhoB} className="trilha" />
-      {!parado && chegaram > 0 && bolinhas.map((b) => (
+      <path ref={refA} d={caminhoA} className="trilha" />
+      <path ref={refB} d={caminhoB} className="trilha" />
+      {!voos && !parado && chegaram > 0 && bolinhas.map((b) => (
         <circle key={b.i} r="5" className={b.pessoa ? "bolinha pessoa" : "bolinha"}>
           <animateMotion dur={`${dur}s`} repeatCount="indefinite" begin={`${-(b.i * dur) / total}s`} path={b.pessoa ? caminhoB : caminhoA}
             keyPoints="0;0.45;0.55;1" keyTimes="0;0.4;0.6;1" calcMode="linear" />
         </circle>
       ))}
+      {voos?.map((v) => {
+        const { x, y } = ponto(v);
+        return (
+          <g key={v.id} className="voo" transform={`translate(${x} ${y})`} onClick={() => ir(`/casos/${v.id}`)}>
+            <title>{v.titulo}</title>
+            <circle r="9" className="voo-halo" style={{ fill: v.cor }} />
+            <circle r="5.5" style={{ fill: v.cor }} className="voo-caso" />
+          </g>
+        );
+      })}
       <Estacao x={70} y={110} icone={Inbox} rotulo="Chegam" valor={chegaram} classe="entrada" />
-      <Estacao x={300} y={110} icone={Bot} rotulo="Agentes investigam" valor={null} classe="agentes" grande />
+      <Estacao x={300} y={110} icone={Bot} rotulo="Agentes investigam" valor={voos ? voos.length : null} classe="agentes" grande />
       <Estacao x={540} y={60} icone={CircleCheck} rotulo="Resolvidos" valor={sozinhos} classe="ok" />
       <Estacao x={540} y={160} icone={UserRound} rotulo="Pessoa decide" valor={pessoas} classe="pessoa" />
     </svg>
@@ -297,6 +440,25 @@ export function Decisoes({ aoMudar }: { aoMudar?: () => void }) {
           </div>
         )}
       </header>
+      {restantes > 0 && (() => {
+        const ativos = visiveis.filter((v) => !saindo[v.d.id]);
+        const estourados = ativos.filter((v) => v.r.raia === "estourado").length;
+        const maisAntiga = ativos[0];
+        return (
+          <div className="faixa-decisoes">
+            <div className="fd-numero"><strong>{restantes}</strong><span>{restantes === 1 ? "decisão" : "decisões"}</span></div>
+            <div className="fd-numero quente"><strong>{estourados}</strong><span>prazo estourado</span></div>
+            <div className="fd-numero"><strong>{duracao(agora - Math.min(...ativos.map((v) => +new Date(v.d.criada_em))))}</strong><span>espera da mais antiga</span></div>
+            {maisAntiga && (
+              <button className="fd-comecar" onClick={() => setAberta(maisAntiga.d.id)}>
+                <span><b>Começar pela mais urgente</b><small>{assunto(maisAntiga.d.caso.natureza, maisAntiga.d.caso.titulo)} · {prazoTexto(maisAntiga.r.restante)}</small></span>
+                <ArrowRight size={18} />
+              </button>
+            )}
+            <small className="fd-nota">o agente já investigou cada uma · J/K navegam entre decisões</small>
+          </div>
+        );
+      })()}
       <Estado erro={lista.erro} carregando={lista.carregando && !lista.dados} linhas={5}>
         {visiveis.length === 0 ? (
           <TudoEmDia feitas={feitas} />

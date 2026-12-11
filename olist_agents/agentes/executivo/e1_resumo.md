@@ -10,6 +10,9 @@
 
 **Instruções:**
 1. Identifique até três prioridades, ordenadas pelo número de casos ou clientes afetados.
+   - Uma prioridade é um padrão acionável (um motivo, UF, categoria ou seller que se repete), não uma contagem do registro. "8 de 14 casos são avaliações negativas" não é prioridade.
+   - Para cada padrão, delegue ao menos uma pergunta a um especialista para comparar com a base completa (por exemplo, a taxa de atraso da UF contra a do Brasil).
+   - `titulo`: a ação ou o problema em até 8 palavras.
 2. Escreva cada prioridade em no máximo três frases, com:
    - `fato`;
    - `causa_provavel`, explicando o indício;
