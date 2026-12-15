@@ -6,5 +6,8 @@ uvicorn[standard]==0.56.0
 psycopg[binary]==3.3.9
 psycopg-pool==3.3.3
 pydantic==2.14.4
+# Observabilidade: traces no Langfuse local (opcional; sem as chaves fica desligado)
+langfuse==5.3.0
+openinference-instrumentation-openai-agents==2.9.2
 # Testes da API (TestClient)
 httpx==0.29.0

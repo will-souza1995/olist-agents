@@ -61,7 +61,9 @@ Mensagens a clientes e sellers são **registradas, nunca enviadas** (`canal = si
   dado pessoal e foram redigidas.
 - **Pedido de dado pessoal:** o guardrail de entrada bloqueia; o de saída recusa respostas que contenham dado pessoal.
 - **Rastros:** o tracing da plataforma OpenAI está desligado (`set_tracing_disabled(True)`). A auditoria
-  fica só no banco local. O raciocínio privado do modelo não é persistido.
+  fica só no banco local. O raciocínio privado do modelo não é persistido. Os traces de engenharia vão,
+  se você ligar, para um **Langfuse local** (só aceita endereço desta máquina, substitui o exportador da
+  OpenAI e redige dado pessoal antes de exportar). Ver [08-observabilidade.md](08-observabilidade.md).
 - **Segredos:** chaves e senhas ficam só no `.env` (ignorado pelo Git e pelo Docker). Logs registram
   apenas se a chave existe.
 - **Rede:** todas as portas estão presas a `127.0.0.1`.

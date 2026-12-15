@@ -41,6 +41,7 @@ from agents import (
 )
 from pydantic import BaseModel
 
+from . import observabilidade
 from .config import estimate_cost, settings
 from .dados import ParametroInvalido
 
@@ -214,7 +215,25 @@ class Linha_do_tempo(RunHooks[Execucao]):
 
 
 HOOKS = Linha_do_tempo()
-RUN_CONFIG = RunConfig(tracing_disabled=True, trace_include_sensitive_data=False)
+
+
+def config_execucao(caso_id: str | None = None, nome: str | None = None, **metadados: Any) -> RunConfig:
+    """Config de cada Runner.run. Sem Langfuse: sem trace nenhum. Com Langfuse (local): um trace por
+    execução, agrupado por caso (sessão), com o conteúdo já redigido pela camada de observabilidade."""
+    if not observabilidade.ativo():
+        return RunConfig(tracing_disabled=True, trace_include_sensitive_data=False)
+    extras: dict[str, Any] = {}
+    if nome:
+        extras["workflow_name"] = nome
+    if caso_id:
+        extras["group_id"] = caso_id
+    meta = {k: str(v) for k, v in {"caso_id": caso_id, **metadados}.items() if v is not None}
+    return RunConfig(tracing_disabled=False, trace_include_sensitive_data=True,
+                     trace_metadata=meta or None, **extras)
+
+
+# Execuções aninhadas (delegação do Executivo) entram no trace que já está aberto.
+RUN_CONFIG = config_execucao()
 
 # Com vários casos em paralelo a OpenAI pode responder "limite de taxa" (429). O cliente oficial já
 # tenta de novo com espera crescente; aqui só aumentamos o número de tentativas (padrão do SDK: 2).
@@ -223,6 +242,15 @@ if settings.has_openai_key:
     from openai import AsyncOpenAI
 
     set_default_openai_client(AsyncOpenAI(max_retries=settings.openai_max_retries), use_for_tracing=False)
+
+
+async def rodar_observado(nome: str, entrada: Any, caso_id: str | None, corrotina: Any,
+                          **metadados: Any) -> Any:
+    """Aguarda um Runner.run dentro da observação raiz do Langfuse (entrada e decisão no resumo do trace)."""
+    with observabilidade.observar(nome, entrada, caso_id, metadados) as registrar:
+        resultado = await corrotina
+        registrar(resultado.final_output)
+        return resultado
 
 
 def custo_da_execucao(execucao: Execucao) -> tuple[int, int, int, float]:
@@ -258,9 +286,13 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
     try:
         for tentativa in (1, 2):
             try:
-                resultado = rodar_async(asyncio.wait_for(Runner.run(
-                    agente, tentativa_entrada, context=execucao, hooks=HOOKS,
-                    max_turns=settings.max_turns, run_config=RUN_CONFIG), settings.run_timeout_s + 15))
+                nome = rotulo or agente.name
+                metadados = dict(execucao_id=execucao_id, modo=modo, tentativa=tentativa, modelo=modelo)
+                resultado = rodar_async(asyncio.wait_for(rodar_observado(
+                    nome, tentativa_entrada, execucao.caso_id, Runner.run(
+                        agente, tentativa_entrada, context=execucao, hooks=HOOKS, max_turns=settings.max_turns,
+                        run_config=config_execucao(execucao.caso_id, nome, **metadados)),
+                    **metadados), settings.run_timeout_s + 15))
                 saida = resultado.final_output
                 status = "concluida"
                 break

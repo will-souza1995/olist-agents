@@ -60,8 +60,9 @@ vão para uma fila de decisão humana. No resto, os agentes trabalham sozinhos e
 | **Guardrails** | entrada (regras + classificador nano), saída (políticas + guardrail numérico), autocorreção, fila humana ([docs/03](docs/03-guardrails-lgpd.md)) |
 | **Saída estruturada** | Pydantic por modo; formatos nas [fichas](docs/02-agentes.md) |
 | **Avaliação** | testes com modelo roteirizado, red team, amostra rotulável, gabarito numérico ([docs/05](docs/05-avaliacao.md)) |
+| **Observabilidade** | traces OpenTelemetry no Langfuse self-hosted: sessão por caso, custo e latência por agente, dado pessoal redigido ([docs/08](docs/08-observabilidade.md)) |
 
-**Stack:** Python 3.13 · OpenAI Agents SDK · FastAPI · PostgreSQL 18 + pgvector · React/Vite · Docker Compose.
+**Stack:** Python 3.13 · OpenAI Agents SDK · FastAPI · PostgreSQL 18 + pgvector · React/Vite · Langfuse · Docker Compose.
 
 ## Como rodar (primeira vez)
 
@@ -106,10 +107,15 @@ Embeddings do RAG (opcional, ~US$ 0,01): `python scripts/indexar_conhecimento.py
 **Dia a dia:** `docker compose up -d postgres api web` para subir e `docker compose stop` para parar.
 O banco fica no volume `postgres_data` e não é apagado nem por `docker compose down -v`.
 
+**Observabilidade (opcional):** `python scripts/configurar_langfuse.py`, depois
+`docker compose --profile langfuse up -d`, `docker compose up -d --build api` e `python scripts/configurar_langfuse.py --precos`.
+Langfuse em http://localhost:3000
+([passo a passo](docs/08-observabilidade.md)).
+
 ## Testes e avaliação
 
 ```bash
-.venv/Scripts/python -m unittest discover -s tests -t .                 # 66 testes, sem banco e sem custo
+.venv/Scripts/python -m unittest discover -s tests -t .                 # 74 testes, sem banco e sem custo
 cd pipeline && ../.venv/Scripts/python -m unittest discover -s tests -t .   # 117 testes do pipeline
 python evals/rodar.py red-team                                         # grátis
 python evals/rodar.py j1 --limite 50            # mostra a estimativa; adicione --confirm para rodar
@@ -137,7 +143,7 @@ pipeline/              pipeline de dados da Fase 2 (raw → staging → curated)
 web/                   interface React
 evals/                 amostra J1, perguntas E2, red team, runner e resultados
 scripts/               primeira instalação, setup do banco, indexação, exportação de execuções, fichas
-docs/                  arquitetura, agentes, guardrails/LGPD, RAG, avaliação, roteiro da demo
+docs/                  arquitetura, agentes, guardrails/LGPD, RAG, avaliação, roteiro da demo, observabilidade
 ```
 
 ## Avisos
