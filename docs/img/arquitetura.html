@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Arquitetura Olist Agents</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;font-family:"Segoe UI",system-ui,sans-serif;color:#0b1f4d;background:#eef3fb}
+.page{position:relative;width:1080px;height:var(--h,2050px);overflow:hidden;padding:44px 40px 0;
+  background:radial-gradient(circle at 85% 8%,#dfe9ff 0,transparent 32%),radial-gradient(circle at 10% 70%,#e3ecfb 0,transparent 35%),#f3f6fc}
+.stripe{position:absolute;width:420px;height:90px;transform:rotate(-38deg)}
+.s1{left:-250px;top:-30px;background:linear-gradient(90deg,#0a4ee4,#5b8cff)}
+.s2{left:-235px;top:62px;height:22px;background:#f97316}
+.s3{right:-230px;bottom:-40px;background:linear-gradient(90deg,#fdba74,#f97316)}
+.s4{right:-215px;bottom:52px;height:22px;background:#0a4ee4}
+header{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:2;padding-left:34px}
+h1{font-size:46px;font-weight:800;letter-spacing:-1.2px;line-height:1.05}
+h1 span{color:#0a4ee4}
+.bar{display:flex;gap:6px;margin-top:12px}.bar i{display:block;height:6px;border-radius:3px}
+.sub{font-size:17px;color:#475569;margin-top:12px}
+.chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dbe3f0;border-radius:14px;padding:10px 16px;
+  box-shadow:0 4px 14px rgba(15,35,80,.08);font-weight:700;font-size:14px;white-space:nowrap}
+.chip small{display:block;font-weight:500;color:#64748b;font-size:12px}
+.obj{margin:26px auto 0;width:560px;background:linear-gradient(135deg,#0b1f4d,#13306e);color:#fff;border-radius:18px;padding:16px 22px;
+  display:flex;gap:16px;align-items:center;box-shadow:0 10px 26px rgba(11,31,77,.28);position:relative;z-index:2}
+.obj .ic{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.obj b{font-size:21px;display:block}.obj p{font-size:14px;color:#c7d4f0;margin-top:2px}
+.row{display:flex;gap:14px;position:relative;z-index:2;justify-content:center}
+.panel{background:#fff;border-radius:18px;border:1px solid #dde5f2;box-shadow:0 6px 20px rgba(15,35,80,.07);padding:16px 16px 16px}
+.ph{display:flex;gap:12px;align-items:center;margin-bottom:13px}
+.badge{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#0a4ee4,#0b1f4d);display:grid;place-items:center;flex:none}
+.ph .t{border-left:3px solid #f97316;padding-left:10px}
+.ph b{font-size:18px;font-weight:800;display:block;line-height:1.15}
+.ph small{font-size:12px;color:#64748b;display:block;margin-top:2px;line-height:1.25}
+.tiles{display:grid;gap:9px}
+.tile{background:#fff;border:1px solid #e2e8f2;border-radius:12px;padding:11px 6px 9px;text-align:center;
+  box-shadow:0 2px 6px rgba(15,35,80,.05);display:flex;flex-direction:column;align-items:center;gap:7px}
+.tile .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center}
+.tile span{font-size:12.5px;font-weight:700;line-height:1.18;color:#1e293b}
+.tile em{font-style:normal;font-size:10.5px;color:#64748b;font-weight:500;display:block;margin-top:1px}
+.tile.dark{background:#0b1f4d;border-color:#0b1f4d}.tile.dark span{color:#fff}.tile.dark em{color:#a8b8dc}
+.agent{border-radius:14px;padding:13px 13px 12px;color:#fff;text-align:left}
+.agent .top{display:flex;gap:10px;align-items:center}
+.agent .ini{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-weight:800;font-size:17px}
+.agent b{font-size:15px;line-height:1.15}.agent p{font-size:11.5px;opacity:.9;margin-top:6px;line-height:1.3}
+.modes{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.modes i{font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);border-radius:20px;padding:3px 8px}
+svg.conn{display:block;margin:0 auto;position:relative;z-index:1}
+.next{border:2px dashed #10b981;background:#ecfdf5}
+.next .badge{background:linear-gradient(135deg,#10b981,#065f46)}
+.next .ph .t{border-color:#10b981}
+footer{position:absolute;left:40px;right:40px;bottom:34px;background:rgba(255,255,255,.92);border:1px solid #dde5f2;border-radius:16px;padding:16px 20px;box-shadow:0 6px 20px rgba(15,35,80,.07);z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+footer q{font-size:16px;font-style:italic;color:#1e293b;max-width:610px;line-height:1.35}
+footer div{text-align:right;font-size:12px;color:#64748b;line-height:1.5}
+footer div b{color:#0a4ee4;font-size:13px}
+</style></head><body>
+<div class="page" id="page">
+<i class="stripe s1"></i><i class="stripe s2"></i><i class="stripe s3"></i><i class="stripe s4"></i>
+<header>
+  <div><h1>Arquitetura do <span>Olist Agents</span></h1>
+    <div class="bar"><i style="width:150px;background:#0a4ee4"></i><i style="width:90px;background:#f97316"></i></div>
+    <p class="sub">3 agentes de IA na operação de um marketplace · 99 mil pedidos reais</p></div>
+  <div class="chip"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0a4ee4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg><div>FIAP · Engenharia de IA<small>Fase 3 · projeto acadêmico</small></div></div>
+</header>
+<div class="obj"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#f97316"/></svg></div>
+  <div><b>Objetivo: agir na operação, não só responder</b><p>Cliente insatisfeito, pedido atrasando, diretoria perguntando: o agente decide como agir</p></div></div>
+<div id="corpo"></div>
+<footer><q>As regras decidem quando agir, os agentes decidem como agir e as pessoas decidem o que tem consequência.</q>
+  <div><b>github.com/will-souza1995/olist-agents</b><br>Dataset público (Kaggle) · sem vínculo com a Olist</div></footer>
+</div>
+<script>
+const P={ // ícones 24x24, traço
+star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+truck:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+api:'<path d="M8 4c-2 0-3 1-3 3v2c0 1-1 2-2 3 1 1 2 2 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1 1 2 2 3-1 1-2 2-2 3v2c0 2-1 3-3 3"/><circle cx="12" cy="12" r="1.3"/>',
+window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/><path d="M7 13h6M7 16h10"/>',
+hub:'<circle cx="12" cy="5" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="18" r="2.3"/><path d="M11 7.2 6.2 16M13 7.2l4.8 8.8M7.3 18h9.4"/>',
+cube:'<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
+split:'<path d="M12 21v-7M12 14 6 8M12 14l6-6"/><path d="M4 9V5h4M20 9V5h-4"/>',
+gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-6"/><circle cx="12" cy="17" r="1.4"/>',
+spark:'<path d="M12 3c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7z"/><path d="M19 16c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z"/>',
+grid:'<circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="9" r="1.6"/><circle cx="18" cy="5" r="1.6"/><circle cx="7" cy="14" r="1.6"/><circle cx="15" cy="15" r="1.6"/><circle cx="10" cy="20" r="1.6"/><circle cx="19" cy="19" r="1.6"/>',
+bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+wrench:'<path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.6-2.4a4 4 0 0 0-5-5L4 12l8-8z" transform="scale(.9) translate(1 1)"/>',
+db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+book:'<path d="M4 4h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v15h-6a2 2 0 0 0-2 1 2 2 0 0 0-2-1H4z"/><path d="M12 5v15"/>',
+quote:'<path d="M4 5h16v11H9l-5 4z"/><path d="M9 9v3M14 9v3"/>',
+memory:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+braces:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>',
+eyeoff:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
+scale:'<path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+refresh:'<path d="M20 11a8 8 0 0 0-14.7-4.3L3 9"/><path d="M3 4v5h5M4 13a8 8 0 0 0 14.7 4.3L21 15"/><path d="M21 20v-5h-5"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/>',
+coin:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6M12 6v1.5M12 16.5V18"/>',
+layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+download:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+radio:'<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
+timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 20 4M16 4h4v4"/>',
+list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
+box:'<rect x="3" y="9" width="5" height="5"/><rect x="9.5" y="9" width="5" height="5"/><rect x="16" y="9" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><path d="M2 16h20c-1 3-4 5-9 5s-9-2-11-5z"/>',
+snake:'<path d="M12 3H9a3 3 0 0 0-3 3v3h6M12 21h3a3 3 0 0 0 3-3v-3h-6"/><path d="M6 9H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h7M18 15h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-7"/><circle cx="9.5" cy="5.8" r=".6"/><circle cx="14.5" cy="18.2" r=".6"/>',
+atom:'<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+home:'<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>',
+git:'<circle cx="6" cy="6" r="2.3"/><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="9" r="2.3"/><path d="M6 8.3v7.4M18 11.3c0 4-6 3-10.5 5.4"/>',
+bug:'<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 11v9M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2M9 7a3 3 0 0 1 6 0"/>',
+};
+const ico=(k,c,s=24,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;
+const tint=c=>c+'1c';
+const tile=([k,c,l,e,dark])=>`<div class="tile${dark?' dark':''}"><div class="ic" style="background:${dark?'rgba(255,255,255,.14)':tint(c)}">${ico(k,dark?'#fff':c)}</div><span>${l}${e?`<em>${e}</em>`:''}</span></div>`;
+const panel=(k,t,s,tiles,cols,w,extra='',cls='')=>`<div class="panel ${cls}" style="width:${w}px"><div class="ph"><div class="badge">${ico(k,'#fff',24,2)}</div><div class="t"><b>${t}</b><small>${s}</small></div></div>${tiles.length?`<div class="tiles" style="grid-template-columns:repeat(${cols},1fr)">${tiles.map(tile).join('')}</div>`:''}${extra}</div>`;
+const agent=(ini,nome,desc,modes,g)=>`<div class="agent" style="background:${g}"><div class="top"><div class="ini">${ini}</div><b>${nome}</b></div><p>${desc}</p><div class="modes">${modes.map(m=>`<i>${m}</i>`).join('')}</div></div>`;
+// conectores (largura útil 1000)
+const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#0b1f4d" stroke-width="2"/>`;
+const conn=(h,d,dots=[])=>`<svg class="conn" width="1000" height="${h}" viewBox="0 0 1000 ${h}"><defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0b1f4d"/></marker></defs><path d="${d}" fill="none" stroke="#0b1f4d" stroke-width="2" marker-end="url(#a)"/>${dots.map(([x,y])=>dot(x,y)).join('')}</svg>`;
+const line=(h,d)=>`<path d="${d}" fill="none" stroke="#0b1f4d" stroke-width="2" marker-end="url(#a)"/>`;
+const connMulti=(h,ds,dots=[])=>`<svg class="conn" width="1000" height="${h}" viewBox="0 0 1000 ${h}"><defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0b1f4d"/></marker></defs>${ds.map(d=>`<path d="${d}" fill="none" stroke="#0b1f4d" stroke-width="2" ${d.endsWith('!')?'':'marker-end="url(#a)"'}/>`).join('').replaceAll('!"','"')}${dots.map(([x,y])=>dot(x,y)).join('')}</svg>`;
+
+let h='';
+h+=connMulti(40,['M500 0 V14 H245 V36','M500 14 H755 V36'],[[500,14]]);
+h+=`<div class="row">`+
+ panel('chat','Gatilhos e canais','Como os casos chegam aos agentes',[
+  ['star','#e64e36','Avaliação negativa','nota 1 a 3'],['truck','#0e7490','Pedido em risco','score por regra'],
+  ['chat','#6d28d9','Pergunta da diretoria','linguagem natural'],['api','#059669','API REST','FastAPI'],['window','#0284c7','Painel web','React + Vite']],5,493)+
+ panel('hub','Planejamento e orquestração','Triagem, delegação e conferência do retorno',[],0,493,
+  `<div style="display:grid;grid-template-columns:1.55fr 1fr 1fr;gap:9px">${agent('E','Agente Executivo','faz a triagem, delega e confere o que volta',['E0 triagem','E1 resumo','E2 pergunta','E3 avaliação'],'linear-gradient(135deg,#7c3aed,#5b21b6)')}
+   ${tile(['cube','#10a37f','OpenAI Agents SDK','v0.22'])}${tile(['split','#6d28d9','Delegação','agente como ferramenta'])}</div>`)+`</div>`;
+h+=connMulti(40,['M245 0 V14!','M755 0 V14!','M160 14 H840!','M160 14 V36','M500 14 V36','M840 14 V36'],[[245,14],[755,14],[500,14]]);
+h+=`<div class="row">`+
+ panel('user','Agentes especialistas','Decidem como agir em cada caso',[],0,324,
+  `<div style="display:grid;gap:9px">${agent('J','Agente da Jornada','descobre o motivo real e redige a resposta',['J1 avaliação','J2 aviso proativo'],'linear-gradient(135deg,#ef5a43,#c2341f)')}
+  ${agent('L','Agente Logístico','separa culpa do seller e do transporte',['L1 seller','L2 transporte','L3 entrega'],'linear-gradient(135deg,#0e8aa8,#0b5f73)')}</div>`)+
+ panel('spark','Modelos (LLM)','Raciocínio, guardrails e busca semântica',[
+  ['spark','#10a37f','gpt-4.1-mini','agentes'],['shield','#f59e0b','gpt-4o-mini','guardrails'],
+  ['grid','#0a4ee4','text-embedding-3-small','RAG'],['bolt','#6d28d9','Prompt caching','custo menor']],2,324)+
+ panel('wrench','Ferramentas e conhecimento','O que os agentes podem consultar',[
+  ['db','#336791','18 ferramentas','SQL só leitura'],['book','#0e7490','RAG de políticas','compensação e prazo'],
+  ['quote','#e64e36','RAG de reclamações','comentários reais'],['memory','#6d28d9','Memória','entre conversas'],
+  ['braces','#059669','Saída estruturada','Pydantic'],['coin','#d97706','Orçamento','teto em US$']],3,324)+`</div>`;
+h+=connMulti(40,['M160 0 V14!','M500 0 V14!','M840 0 V14!','M160 14 H840!','M500 14 V36'],[[160,14],[840,14],[500,14]]);
+h+=`<div class="row">`+panel('shield','Guardrails e supervisão humana','Protegem a entrada, conferem a saída e escalam o que tem consequência',[
+  ['lock','#b45309','SQL e injeção','regras'],['target','#d97706','Escopo','classificador LLM'],['eyeoff','#be123c','LGPD','dado pessoal redigido'],
+  ['hash','#0a4ee4','Número com fonte','rastreável'],['scale','#7c3aed','Política','acima de R$ 20'],['refresh','#059669','Autocorreção','1 tentativa'],
+  ['user','#fff','Pessoa por exceção','decisão humana',1]],7,1000)+`</div>`;
+h+=conn(34,'M500 0 V30');
+h+=`<div class="row">`+panel('db','Camada de estado e dados','Persistência, busca vetorial e trilha de auditoria',[
+  ['db','#336791','PostgreSQL 18','banco local'],['layers','#0a4ee4','pgvector','embeddings'],['download','#20beff','Dataset Kaggle','99 mil pedidos'],
+  ['archive','#0b1f4d','Auditoria','registro imutável'],['list','#6d28d9','Fila humana','casos pendentes']],5,900)+`</div>`;
+h+=conn(34,'M500 0 V30');
+h+=`<div class="row">`+panel('activity','Observabilidade, segurança e avaliação','Monitore, compare versões e avalie o comportamento dos agentes',[
+  ['activity','#e11d48','Langfuse','self-hosted'],['radio','#f59e0b','OpenTelemetry','traces'],['tag','#0a4ee4','Versão do prompt','SHA-256'],
+  ['timer','#0e7490','Custo e latência','por caso'],['bug','#be123c','Red team','injeção e escopo'],['flask','#059669','75 testes','+ evals J1 e E2']],6,940)+`</div>`;
+h+=conn(34,'M500 0 V30');
+h+=`<div class="row">`+panel('home','Implantação e infraestrutura','Tudo roda local: nenhum dado de cliente sai da máquina',[
+  ['box','#1d63ed','Docker Compose','stack completa'],['snake','#3776ab','Python 3.13'],['bolt','#059669','FastAPI','API'],
+  ['atom','#0891b2','React + Vite','painel'],['shield','#0b1f4d','100% local','LGPD']],5,860)+`</div>`;
+h+=connMulti(34,['M500 0 V30'],[]).replace('stroke="#0b1f4d" stroke-width="2"','stroke="#10b981" stroke-width="2" stroke-dasharray="5 5"');
+h+=`<div class="row">`+panel('git','Próxima fase · agentes de engenharia','Leem os traces e propõem melhorias. Uma pessoa aprova o merge.',[
+  ['list','#059669','Agente de QA','avalia'],['bug','#059669','Agente de Sec','red team'],['git','#059669','Agente de Dev','abre PR'],['user','#065f46','Merge','aprovação humana']],4,760,'','next')+`</div>`;
+document.getElementById('corpo').innerHTML=h;
+const pg=document.getElementById('page');
+const fim=[...document.querySelectorAll('.row')].pop().getBoundingClientRect().bottom;
+pg.style.setProperty('--h',(fim+150)+'px');
+document.title='H'+Math.ceil(fim+150);
+</script></body></html>

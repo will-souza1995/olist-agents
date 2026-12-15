@@ -578,8 +578,9 @@ class Orquestrador:
         self._emitir(caso_id, REGRA, "caso.escalado", responsavel=responsavel, motivo=motivo)
 
     # ---- J1: avaliação negativa (execução direta do especialista; usada nos testes do J1) --
-    def abrir_avaliacao(self, review_id: str, usuario: str) -> tuple[dict[str, Any], bool]:
-        existente = self.registro.caso_aberto("avaliacao", review_id)
+    def abrir_avaliacao(self, review_id: str, usuario: str, novo: bool = False) -> tuple[dict[str, Any], bool]:
+        """`novo=True` abre outro caso mesmo se já houver um (experimentos comparam versões de prompt)."""
+        existente = None if novo else self.registro.caso_aberto("avaliacao", review_id)
         if existente:
             return existente, False
         avaliacao = self.dados.avaliacao(review_id)

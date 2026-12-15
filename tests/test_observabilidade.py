@@ -75,6 +75,21 @@ class TestMascara(unittest.TestCase):
         self.assertEqual(len(versao_prompt(a)), 8)
         self.assertIsNone(versao_prompt(Agent(name="x", instructions=lambda ctx, ag: "dinâmico")))
 
+    def test_pontuar_desligado_nao_faz_nada(self):
+        from olist_agents import observabilidade
+        observabilidade.pontuar("guardrail_saida_aprovou", True)  # sem Langfuse: não levanta erro
+
+    def test_rodar_async_leva_o_contexto_de_quem_chamou(self):
+        # é o que pendura os agentes no trace do experimento, em vez de abrir outro trace
+        import contextvars
+        from olist_agents.runtime import rodar_async
+        marca = contextvars.ContextVar("marca", default="vazio")
+        marca.set("experimento")
+
+        async def ler():
+            return marca.get()
+        self.assertEqual(rodar_async(ler()), "experimento")
+
     def test_observar_desligado_nao_faz_nada(self):
         with obs.observar("J1", "entrada", "caso-1") as registrar:
             registrar({"caminho": "encaminhar_humano"})

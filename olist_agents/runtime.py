@@ -21,6 +21,8 @@ import asyncio
 import functools
 import inspect
 import json
+import concurrent.futures
+import contextvars
 from contextvars import ContextVar
 import threading
 import time
@@ -85,7 +87,21 @@ def rodar_async(corrotina: Any) -> Any:
         if _loop is None or _loop.is_closed():
             _loop = asyncio.new_event_loop()
             threading.Thread(target=_loop.run_forever, name="loop-agentes", daemon=True).start()
-    return asyncio.run_coroutine_threadsafe(corrotina, _loop).result()
+    # A corrotina roda no contexto de quem chamou (cópia): o trace aberto por fora (por exemplo, um
+    # experimento do Langfuse) vira o pai das observações dos agentes, em vez de nascer outro trace.
+    contexto = contextvars.copy_context()
+    futuro: concurrent.futures.Future = concurrent.futures.Future()
+
+    def _concluir(tarefa: asyncio.Task) -> None:
+        if tarefa.cancelled():
+            futuro.cancel()
+        elif tarefa.exception() is not None:
+            futuro.set_exception(tarefa.exception())
+        else:
+            futuro.set_result(tarefa.result())
+
+    _loop.call_soon_threadsafe(lambda: _loop.create_task(corrotina, context=contexto).add_done_callback(_concluir))
+    return futuro.result()
 
 
 @dataclass
@@ -254,9 +270,20 @@ async def rodar_observado(nome: str, entrada: Any, caso_id: str | None, corrotin
     """Aguarda um Runner.run dentro da observação raiz do Langfuse (entrada, decisão e versão do prompt)."""
     if versao:
         metadados["prompt_versao"] = versao
+    tentativa = metadados.get("tentativa")
     with observabilidade.observar(nome, entrada, caso_id, metadados, versao=versao) as registrar:
-        resultado = await corrotina
+        try:
+            resultado = await corrotina
+        except OutputGuardrailTripwireTriggered:
+            observabilidade.pontuar("guardrail_saida_aprovou", False, "saída recusada pelos guardrails")
+            if tentativa == 2:
+                observabilidade.pontuar("autocorrecao_funcionou", False, "recusada de novo após a correção")
+            raise
         registrar(resultado.final_output)
+        if tentativa is not None:
+            observabilidade.pontuar("guardrail_saida_aprovou", True)
+            if tentativa == 2:
+                observabilidade.pontuar("autocorrecao_funcionou", True, "aprovada na segunda tentativa")
         return resultado
 
 

@@ -69,8 +69,34 @@ Na tela Tracing, filtre por **Version** ou adicione a coluna. Ao mudar um prompt
 ganham outra versão: compare latência, custo e recusas de guardrail entre as duas. A versão também fica
 no evento `execucao.custo` do registro de casos (`prompt_versao`).
 
+## Régua: datasets e experimentos
+
+A régua é o que permite dizer se uma mudança melhorou ou piorou o agente. Ela fica no Langfuse:
+
+```bash
+python evals/experimentos.py sincronizar                # datasets olist-red-team e olist-j1-amostra (grátis)
+python evals/experimentos.py red-team                   # guardrail de entrada, só regras (grátis)
+python evals/experimentos.py j1 --limite 50 --confirm   # J1 de verdade, ~US$ 0,40
+```
+
+Cada rodada vira um experimento com o nome da versão do prompt. Em **Datasets → olist-j1-amostra →
+Experiments**, as rodadas aparecem lado a lado, e cada linha abre o trace completo dos agentes.
+
+| Nota (score) | Onde | O que mede |
+|---|---|---|
+| `guardrail_saida_aprovou` | todo trace de agente | a saída passou nos guardrails |
+| `autocorrecao_funcionou` | trace da 2ª tentativa | a correção após a recusa foi aprovada |
+| `para_pessoa` | experimento J1 | o caso foi para decisão humana |
+| `guardrail_recusou`, `concluiu_sem_erro` | experimento J1 | recusas e falhas por caso |
+| `concorda_heuristica` | experimento J1 | referência fraca (palavras-chave), não é gabarito |
+| `motivo_correto` | experimento J1 | só quando `rotulo_humano` estiver preenchido na amostra |
+| `custo_usd`, `latencia_s` | experimento J1 | por caso; a rodada mostra total e mediana |
+| `guardrail_acertou` | experimento red team | bloqueou o que devia e deixou passar o legítimo |
+
+Rotular à mão a coluna `rotulo_humano` de `evals/j1_amostra.csv` (e rodar `sincronizar`) transforma a
+régua de "concorda com a heurística" em acurácia de verdade.
+
 ## Próximos passos
 
-1. Datasets do Langfuse com o red team e a amostra J1, rodados como experimentos.
-2. Painel de métricas: taxa de recusa por guardrail, sucesso da autocorreção, % para pessoa, custo e p95 por agente.
-3. Um agente de QA que lê esses dados e propõe casos de teste novos (uma pessoa aprova).
+1. Painel de métricas: taxa de recusa por guardrail, sucesso da autocorreção, % para pessoa, custo e p95 por agente.
+2. Um agente de QA que lê esses dados e propõe casos de teste novos (uma pessoa aprova).

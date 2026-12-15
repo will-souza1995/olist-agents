@@ -160,6 +160,18 @@ def observar(nome: str, entrada: Any, caso_id: str | None = None, metadados: dic
             yield lambda saida: obs.update(output=_para_trace(saida))
 
 
+def pontuar(nome: str, valor: bool | float, comentario: str | None = None) -> None:
+    """Nota no trace atual (Scores no Langfuse): booleano vira 1/0 do tipo BOOLEAN. Desligado: nada."""
+    if not _ativo or _cliente is None:
+        return
+    try:
+        booleano = isinstance(valor, bool)
+        _cliente.score_current_trace(name=nome, value=float(valor), comment=comentario,
+                                     data_type="BOOLEAN" if booleano else "NUMERIC")
+    except Exception:  # observabilidade nunca derruba a operação
+        pass
+
+
 def descarregar() -> None:
     """Envia o que estiver pendente (scripts curtos chamam isso antes de sair)."""
     if _cliente is not None:
