@@ -46,6 +46,11 @@ from .config import estimate_cost, settings
 from .dados import ParametroInvalido
 
 
+def versao_prompt(agente: Any) -> str | None:
+    from .agentes.base import versao_prompt as _versao  # import tardio: agentes importam o runtime
+    return _versao(agente)
+
+
 class OrcamentoEsgotado(RuntimeError):
     """O gasto estimado acumulado atingiu FIAP_BUDGET_USD."""
 
@@ -245,9 +250,11 @@ if settings.has_openai_key:
 
 
 async def rodar_observado(nome: str, entrada: Any, caso_id: str | None, corrotina: Any,
-                          **metadados: Any) -> Any:
-    """Aguarda um Runner.run dentro da observação raiz do Langfuse (entrada e decisão no resumo do trace)."""
-    with observabilidade.observar(nome, entrada, caso_id, metadados) as registrar:
+                          versao: str | None = None, **metadados: Any) -> Any:
+    """Aguarda um Runner.run dentro da observação raiz do Langfuse (entrada, decisão e versão do prompt)."""
+    if versao:
+        metadados["prompt_versao"] = versao
+    with observabilidade.observar(nome, entrada, caso_id, metadados, versao=versao) as registrar:
         resultado = await corrotina
         registrar(resultado.final_output)
         return resultado
@@ -275,6 +282,7 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
         execucao.emitir("governanca", "orcamento.esgotado", limite_usd=settings.budget_usd)
         raise OrcamentoEsgotado(f"Orçamento de US$ {settings.budget_usd:.2f} atingido.")
     modelo = str(agente.model or settings.openai_model)
+    versao = versao_prompt(agente)
     execucao_id = registro.iniciar_execucao(execucao.caso_id, rotulo or agente.name, modelo,
                                             solicitacao_id=solicitacao_id, modo=modo)
     execucao.extras["execucao_id"] = execucao_id
@@ -292,7 +300,7 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
                     nome, tentativa_entrada, execucao.caso_id, Runner.run(
                         agente, tentativa_entrada, context=execucao, hooks=HOOKS, max_turns=settings.max_turns,
                         run_config=config_execucao(execucao.caso_id, nome, **metadados)),
-                    **metadados), settings.run_timeout_s + 15))
+                    versao=versao, **metadados), settings.run_timeout_s + 15))
                 saida = resultado.final_output
                 status = "concluida"
                 break
@@ -327,6 +335,6 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
                                    custo_usd=custo, erro=erro)
         execucao.emitir("governanca", "execucao.custo", agente=rotulo or agente.name, modelo=modelo,
                         tokens_entrada=entrada_t, tokens_saida=saida_t, chamadas_llm=chamadas,
-                        custo_usd_estimado=custo, status=status, execucao_id=execucao_id,
+                        custo_usd_estimado=custo, status=status, execucao_id=execucao_id, prompt_versao=versao,
                         **({"solicitacao_id": solicitacao_id} if solicitacao_id else {}))
     return saida

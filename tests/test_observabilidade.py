@@ -65,6 +65,16 @@ class TestMascara(unittest.TestCase):
         self.assertIn('"created_at": 1765799365.0', novo["output.value"])
         self.assertNotIn("98765-4321", novo["output.value"])
 
+    def test_versao_do_prompt_muda_com_as_instrucoes(self):
+        from agents import Agent
+        from olist_agents.agentes.base import versao_prompt
+        a, b = Agent(name="x", instructions="prompt A"), Agent(name="x", instructions="prompt A")
+        c = Agent(name="x", instructions="prompt A com uma vírgula,")
+        self.assertEqual(versao_prompt(a), versao_prompt(b))
+        self.assertNotEqual(versao_prompt(a), versao_prompt(c))
+        self.assertEqual(len(versao_prompt(a)), 8)
+        self.assertIsNone(versao_prompt(Agent(name="x", instructions=lambda ctx, ag: "dinâmico")))
+
     def test_observar_desligado_nao_faz_nada(self):
         with obs.observar("J1", "entrada", "caso-1") as registrar:
             registrar({"caminho": "encaminhar_humano"})

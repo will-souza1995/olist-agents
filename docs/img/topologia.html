@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Olist Agents · topologia</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f4f6fb; }
+  svg { display: block; font-family: "Segoe UI", system-ui, sans-serif; }
+  .t-titulo { font-size: 46px; font-weight: 700; fill: #0f172a; letter-spacing: -0.5px; }
+  .t-sub { font-size: 21px; fill: #475569; }
+  .t-sec { font-size: 15px; font-weight: 700; fill: #64748b; letter-spacing: 2.5px; }
+  .t-card { font-size: 20px; font-weight: 700; fill: #0f172a; }
+  .t-txt { font-size: 15.5px; fill: #475569; }
+  .t-ag { font-size: 25px; font-weight: 700; fill: #fff; }
+  .t-agsub { font-size: 15.5px; fill: rgba(255,255,255,0.88); }
+  .t-modo { font-size: 15px; font-weight: 600; }
+  .t-gate { font-size: 16px; font-weight: 700; fill: #92400e; letter-spacing: 1px; }
+  .t-gatei { font-size: 14px; fill: #92400e; }
+  .t-seta { font-size: 14px; font-weight: 600; fill: #475569; }
+  .t-chip { font-size: 16px; font-weight: 600; fill: #1e293b; }
+  .t-rod { font-size: 15px; fill: #64748b; }
+  .t-lema { font-size: 21px; font-style: italic; fill: #1e293b; }
+  .card { fill: #fff; stroke: #e2e8f0; stroke-width: 1.5; }
+  .sombra { filter: url(#sombra); }
+</style>
+</head>
+<body>
+<svg width="1920" height="1200" viewBox="0 0 1920 1200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="sombra" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="ponta-azul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0a4ee4"/>
+    </marker>
+    <marker id="ponta-coral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#e64e36"/>
+    </marker>
+    <marker id="ponta-verde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#047857"/>
+    </marker>
+    <linearGradient id="g-exec" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+    <linearGradient id="g-jor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0644c"/><stop offset="1" stop-color="#d0402a"/></linearGradient>
+    <linearGradient id="g-log" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e8aa6"/><stop offset="1" stop-color="#0b6378"/></linearGradient>
+    <pattern id="listras" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="12" fill="#fff7ed"/><rect width="5" height="12" fill="#fde7c8"/>
+    </pattern>
+  </defs>
+
+  <!-- ===== cabeçalho ===== -->
+  <rect x="60" y="52" width="10" height="92" rx="5" fill="#0a4ee4"/>
+  <text x="92" y="98" class="t-titulo">Olist Agents: 3 agentes de IA na operação de um marketplace</text>
+  <text x="92" y="136" class="t-sub">Multiagente com guardrails, supervisão humana e observabilidade · 99 mil pedidos reais (2016–2018)</text>
+  <rect x="1532" y="70" width="328" height="56" rx="28" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="1696" y="105" text-anchor="middle" class="t-chip">FIAP · Engenharia de IA · Fase 3</text>
+
+  <!-- ===== rótulos das colunas ===== -->
+  <text x="60" y="206" class="t-sec">CHEGA</text>
+  <text x="480" y="206" class="t-sec">OS AGENTES DECIDEM COMO AGIR</text>
+  <text x="1420" y="206" class="t-sec">SAI</text>
+
+  <!-- ===== entradas ===== -->
+  <g class="sombra">
+    <rect x="60" y="226" width="290" height="132" rx="18" class="card"/>
+    <rect x="60" y="380" width="290" height="132" rx="18" class="card"/>
+    <rect x="60" y="534" width="290" height="132" rx="18" class="card"/>
+  </g>
+  <circle cx="98" cy="266" r="18" fill="#fde8e4"/><text x="98" y="272" text-anchor="middle" font-size="18" font-weight="700" fill="#e64e36">★</text>
+  <text x="128" y="273" class="t-card">Avaliação negativa</text>
+  <text x="84" y="310" class="t-txt">14 mil comentários de</text>
+  <text x="84" y="333" class="t-txt">clientes com nota 1 a 3</text>
+
+  <circle cx="98" cy="420" r="18" fill="#dff3f7"/><path d="M89,420 h13 l6,-6 v12 l-6,-6" fill="none" stroke="#0e7490" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="128" y="427" class="t-card">Pedido em risco</text>
+  <text x="84" y="464" class="t-txt">score por regra: seller ou</text>
+  <text x="84" y="487" class="t-txt">transporte atrasando</text>
+
+  <circle cx="98" cy="574" r="18" fill="#ede5fc"/><text x="98" y="581" text-anchor="middle" font-size="20" font-weight="700" fill="#6d28d9">?</text>
+  <text x="128" y="581" class="t-card">Pergunta da diretoria</text>
+  <text x="84" y="618" class="t-txt">"Por que a nota do RJ está</text>
+  <text x="84" y="641" class="t-txt">abaixo da média?"</text>
+
+  <!-- ===== guardrail de entrada ===== -->
+  <rect x="384" y="226" width="62" height="440" rx="31" fill="url(#listras)" stroke="#f59e0b" stroke-width="2"/>
+  <text transform="translate(422,446) rotate(-90)" text-anchor="middle" class="t-gate">GUARDRAIL DE ENTRADA</text>
+  <text x="415" y="700" text-anchor="middle" class="t-gatei">SQL · injeção</text>
+  <text x="415" y="720" text-anchor="middle" class="t-gatei">LGPD · escopo</text>
+
+  <path d="M350,292 L380,292" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <path d="M350,446 L380,446" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <path d="M350,600 L380,600" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+
+  <!-- ===== área dos agentes ===== -->
+  <rect x="478" y="222" width="890" height="450" rx="26" fill="#fff" stroke="#dbe3ef" stroke-width="1.5" stroke-dasharray="2 0"/>
+  <path d="M446,446 L478,446" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+
+  <!-- Executivo -->
+  <g class="sombra">
+    <rect x="693" y="246" width="460" height="150" rx="22" fill="url(#g-exec)"/>
+  </g>
+  <text x="725" y="292" class="t-ag">Agente Executivo</text>
+  <text x="725" y="320" class="t-agsub">orquestra: faz a triagem de todo caso, delega,</text>
+  <text x="725" y="342" class="t-agsub">confere o retorno e responde à diretoria</text>
+  <g>
+    <rect x="725" y="356" width="84" height="28" rx="14" fill="rgba(255,255,255,0.18)"/><text x="767" y="375" text-anchor="middle" class="t-modo" fill="#fff">E0 triagem</text>
+    <rect x="817" y="356" width="88" height="28" rx="14" fill="rgba(255,255,255,0.18)"/><text x="861" y="375" text-anchor="middle" class="t-modo" fill="#fff">E1 resumo</text>
+    <rect x="913" y="356" width="98" height="28" rx="14" fill="rgba(255,255,255,0.18)"/><text x="962" y="375" text-anchor="middle" class="t-modo" fill="#fff">E2 pergunta</text>
+    <rect x="1019" y="356" width="104" height="28" rx="14" fill="rgba(255,255,255,0.18)"/><text x="1071" y="375" text-anchor="middle" class="t-modo" fill="#fff">E3 avaliação</text>
+  </g>
+
+  <!-- setas delegação -->
+  <path d="M800,398 C790,430 720,430 700,462" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <path d="M1046,398 C1056,430 1126,430 1146,462" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <text x="923" y="438" text-anchor="middle" class="t-seta">delega e confere o retorno</text>
+
+  <!-- Jornada -->
+  <g class="sombra"><rect x="502" y="466" width="388" height="138" rx="22" fill="url(#g-jor)"/></g>
+  <text x="530" y="508" class="t-ag">Agente da Jornada</text>
+  <text x="530" y="535" class="t-agsub">descobre o motivo real, confere com o</text>
+  <text x="530" y="556" class="t-agsub">pedido e redige a resposta ao cliente</text>
+  <rect x="530" y="568" width="120" height="26" rx="13" fill="rgba(255,255,255,0.2)"/><text x="590" y="586" text-anchor="middle" class="t-modo" fill="#fff">J1 avaliação</text>
+  <rect x="658" y="568" width="152" height="26" rx="13" fill="rgba(255,255,255,0.2)"/><text x="734" y="586" text-anchor="middle" class="t-modo" fill="#fff">J2 aviso proativo</text>
+
+  <!-- Logístico -->
+  <g class="sombra"><rect x="956" y="466" width="388" height="138" rx="22" fill="url(#g-log)"/></g>
+  <text x="984" y="508" class="t-ag">Agente Logístico</text>
+  <text x="984" y="535" class="t-agsub">separa culpa do seller e do transporte,</text>
+  <text x="984" y="556" class="t-agsub">cobra o seller certo</text>
+  <rect x="984" y="568" width="84" height="26" rx="13" fill="rgba(255,255,255,0.2)"/><text x="1026" y="586" text-anchor="middle" class="t-modo" fill="#fff">L1 seller</text>
+  <rect x="1076" y="568" width="118" height="26" rx="13" fill="rgba(255,255,255,0.2)"/><text x="1135" y="586" text-anchor="middle" class="t-modo" fill="#fff">L2 transporte</text>
+  <rect x="1202" y="568" width="96" height="26" rx="13" fill="rgba(255,255,255,0.2)"/><text x="1250" y="586" text-anchor="middle" class="t-modo" fill="#fff">L3 entrega</text>
+
+  <!-- L2 -> J2 -->
+  <path d="M954,522 L894,522" stroke="#e64e36" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#ponta-coral)"/>
+  <text x="923" y="510" text-anchor="middle" font-size="13" font-weight="700" fill="#e64e36">L2→J2</text>
+  <text x="923" y="544" text-anchor="middle" font-size="12" fill="#e64e36">aviso</text>
+
+  <!-- ferramentas / conhecimento -->
+  <g>
+    <rect x="502" y="622" width="268" height="36" rx="18" fill="#f1f5f9"/><text x="636" y="646" text-anchor="middle" class="t-chip" font-size="15">18 ferramentas · somente leitura</text>
+    <rect x="782" y="622" width="282" height="36" rx="18" fill="#f1f5f9"/><text x="923" y="646" text-anchor="middle" class="t-chip" font-size="15">RAG · políticas + reclamações</text>
+    <rect x="1076" y="622" width="268" height="36" rx="18" fill="#f1f5f9"/><text x="1210" y="646" text-anchor="middle" class="t-chip" font-size="15">memória entre conversas</text>
+  </g>
+
+  <!-- ===== guardrail de saída ===== -->
+  <path d="M1368,446 L1394,446" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <rect x="1398" y="226" width="62" height="440" rx="31" fill="url(#listras)" stroke="#f59e0b" stroke-width="2"/>
+  <text transform="translate(1436,446) rotate(-90)" text-anchor="middle" class="t-gate">GUARDRAIL DE SAÍDA</text>
+  <text x="1429" y="700" text-anchor="middle" class="t-gatei">política · número</text>
+  <text x="1429" y="720" text-anchor="middle" class="t-gatei">com fonte · 1 correção</text>
+
+  <!-- ===== saídas ===== -->
+  <path d="M1460,292 L1490,292" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <path d="M1460,446 L1490,446" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <path d="M1460,600 L1490,600" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ponta)"/>
+  <g class="sombra">
+    <rect x="1494" y="226" width="366" height="132" rx="18" fill="#0f172a"/>
+    <rect x="1494" y="380" width="366" height="132" rx="18" class="card"/>
+    <rect x="1494" y="534" width="366" height="132" rx="18" class="card"/>
+  </g>
+  <circle cx="1532" cy="266" r="18" fill="#334155"/>
+  <circle cx="1532" cy="260" r="6" fill="#fff"/><path d="M1521,277 a11,9 0 0 1 22,0" fill="#fff"/>
+  <text x="1562" y="273" class="t-card" style="fill:#fff">Pessoa por exceção</text>
+  <text x="1518" y="310" class="t-txt" style="fill:#cbd5e1">compensação acima de R$ 20, penalidade,</text>
+  <text x="1518" y="333" class="t-txt" style="fill:#cbd5e1">divergência: a decisão é humana</text>
+
+  <circle cx="1532" cy="420" r="18" fill="#dcfce7"/><path d="M1523,420 l6,6 l11,-12" fill="none" stroke="#047857" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1562" y="427" class="t-card">Resolvido pelos agentes</text>
+  <text x="1518" y="464" class="t-txt">resposta ao cliente, cobrança ao seller,</text>
+  <text x="1518" y="487" class="t-txt">aviso de atraso (canal simulado)</text>
+
+  <circle cx="1532" cy="574" r="18" fill="#ede5fc"/><text x="1532" y="581" text-anchor="middle" font-size="17" font-weight="700" fill="#6d28d9">#</text>
+  <text x="1562" y="581" class="t-card">Resposta à diretoria</text>
+  <text x="1518" y="618" class="t-txt">poucas frases, cada número rastreável</text>
+  <text x="1518" y="641" class="t-txt">até a consulta que o gerou</text>
+
+  <!-- ===== camada de fundação ===== -->
+  <text x="60" y="790" class="t-sec">FUNDAÇÃO</text>
+  <text x="1420" y="790" class="t-sec">PRÓXIMA FASE</text>
+
+  <g class="sombra">
+    <rect x="60" y="808" width="610" height="150" rx="20" class="card"/>
+    <rect x="694" y="808" width="674" height="150" rx="20" class="card"/>
+  </g>
+  <!-- banco -->
+  <g transform="translate(92,842)">
+    <ellipse cx="22" cy="6" rx="22" ry="7" fill="#dbeafe" stroke="#0a4ee4" stroke-width="2"/>
+    <path d="M0,6 v34 a22,7 0 0 0 44,0 v-34" fill="#dbeafe" stroke="#0a4ee4" stroke-width="2"/>
+    <path d="M0,23 a22,7 0 0 0 44,0" fill="none" stroke="#0a4ee4" stroke-width="2"/>
+  </g>
+  <text x="156" y="860" class="t-card">PostgreSQL 18 + pgvector</text>
+  <text x="156" y="890" class="t-txt">olist_db: 99 mil pedidos, só leitura pelos agentes</text>
+  <text x="156" y="914" class="t-txt">olist_ops: casos, decisões e linha do tempo</text>
+  <text x="156" y="938" class="t-txt">que não pode ser alterada (auditoria)</text>
+
+  <!-- langfuse -->
+  <g transform="translate(726,838)">
+    <rect width="48" height="48" rx="12" fill="#0f172a"/>
+    <path d="M10,34 L18,22 L26,28 L38,12" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="790" y="860" class="t-card">Langfuse (self-hosted) · observabilidade</text>
+  <text x="790" y="890" class="t-txt">cada agente, ferramenta e guardrail como trace:</text>
+  <text x="790" y="914" class="t-txt">prompt, decisão, custo e latência por caso</text>
+  <text x="790" y="938" class="t-txt">dado pessoal redigido · nada sai da máquina</text>
+
+  <!-- traces dos agentes -> langfuse -->
+  <path d="M1030,672 L1030,804" stroke="#0a4ee4" stroke-width="2.5" stroke-dasharray="5 6" marker-end="url(#ponta-azul)"/>
+  <text x="1042" y="745" font-size="14" font-weight="600" fill="#0a4ee4">traces (OpenTelemetry)</text>
+  <path d="M560,672 L560,804" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5 6" marker-end="url(#ponta)"/>
+  <text x="572" y="745" class="t-seta">consultas · registro</text>
+
+  <!-- próxima fase -->
+  <rect x="1420" y="808" width="440" height="150" rx="20" fill="#f0fdf4" stroke="#047857" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="1448" y="848" class="t-card">Agentes de engenharia</text>
+  <g>
+    <rect x="1448" y="864" width="118" height="32" rx="16" fill="#fff" stroke="#86efac"/><text x="1507" y="886" text-anchor="middle" class="t-modo" fill="#065f46">QA · avalia</text>
+    <rect x="1576" y="864" width="134" height="32" rx="16" fill="#fff" stroke="#86efac"/><text x="1643" y="886" text-anchor="middle" class="t-modo" fill="#065f46">Sec · red team</text>
+    <rect x="1720" y="864" width="118" height="32" rx="16" fill="#fff" stroke="#86efac"/><text x="1779" y="886" text-anchor="middle" class="t-modo" fill="#065f46">Dev · abre PR</text>
+  </g>
+  <text x="1448" y="924" class="t-txt">leem os traces e propõem melhorias;</text>
+  <text x="1448" y="945" class="t-txt" style="fill:#065f46;font-weight:700">uma pessoa aprova o merge</text>
+  <path d="M1368,883 L1416,883" stroke="#047857" stroke-width="2.5" stroke-dasharray="5 6" marker-end="url(#ponta-verde)"/>
+
+  <!-- ===== stack ===== -->
+  <text x="60" y="1012" class="t-sec">STACK</text>
+  <g id="stack"></g>
+
+  <!-- ===== rodapé ===== -->
+  <line x1="60" y1="1110" x2="1860" y2="1110" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="60" y="1152" class="t-lema">"As regras decidem quando agir, os agentes decidem como agir e as pessoas decidem o que tem consequência."</text>
+  <text x="1860" y="1152" text-anchor="end" class="t-rod">Projeto acadêmico · dataset público (Kaggle) · sem vínculo com a Olist</text>
+</svg>
+<script>
+  // chips da stack, com largura pelo texto
+  const itens = [["Python 3.13","#3776ab"],["OpenAI Agents SDK","#10a37f"],["gpt-4.1-mini","#10a37f"],["FastAPI","#059669"],
+                 ["PostgreSQL 18","#336791"],["pgvector","#336791"],["React + Vite","#0ea5e9"],["Langfuse","#0f172a"],
+                 ["OpenTelemetry","#f59e0b"],["Docker Compose","#2496ed"]];
+  const g = document.getElementById("stack"), ns = "http://www.w3.org/2000/svg";
+  let x = 60;
+  for (const [nome, cor] of itens) {
+    const t = document.createElementNS(ns, "text");
+    t.setAttribute("class", "t-chip"); t.setAttribute("x", x + 40); t.setAttribute("y", 1059); t.textContent = nome;
+    g.appendChild(t);
+    const w = t.getComputedTextLength() + 62;
+    const r = document.createElementNS(ns, "rect");
+    Object.entries({x, y: 1030, width: w, height: 44, rx: 22, fill: "#fff", stroke: "#cbd5e1", "stroke-width": 1.5})
+      .forEach(([k, v]) => r.setAttribute(k, v));
+    const c = document.createElementNS(ns, "circle");
+    Object.entries({cx: x + 22, cy: 1052, r: 7, fill: cor}).forEach(([k, v]) => c.setAttribute(k, v));
+    g.insertBefore(r, t); g.insertBefore(c, t);
+    x += w + 12;
+  }
+</script>
+</body>
+</html>

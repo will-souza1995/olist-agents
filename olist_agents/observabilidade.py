@@ -139,12 +139,13 @@ def _para_trace(valor: Any) -> Any:
 
 
 @contextmanager
-def observar(nome: str, entrada: Any, caso_id: str | None = None,
-             metadados: dict[str, Any] | None = None) -> Iterator[Callable[[Any], None]]:
+def observar(nome: str, entrada: Any, caso_id: str | None = None, metadados: dict[str, Any] | None = None,
+             versao: str | None = None) -> Iterator[Callable[[Any], None]]:
     """Observação raiz de uma execução de agente: o trace passa a mostrar a entrada e a decisão.
 
     Sem ela, o resumo do agente no Langfuse fica "undefined" (o instrumentador só preenche os passos
     internos). Use dentro da mesma tarefa asyncio do Runner.run, para os passos ficarem aninhados.
+    `versao` é a versão do prompt (campo Version no Langfuse, usado para comparar antes e depois).
     Devolve uma função para registrar a saída. Desligado: não faz nada.
     """
     if not _ativo or _cliente is None:
@@ -154,8 +155,8 @@ def observar(nome: str, entrada: Any, caso_id: str | None = None,
 
     meta = {k: str(v)[:200] for k, v in (metadados or {}).items() if v is not None}
     with _cliente.start_as_current_observation(name=nome, as_type="agent", input=_para_trace(entrada),
-                                               metadata=meta or None) as obs:
-        with propagate_attributes(session_id=caso_id, trace_name=nome, metadata=meta or None):
+                                               metadata=meta or None, version=versao) as obs:
+        with propagate_attributes(session_id=caso_id, trace_name=nome, metadata=meta or None, version=versao):
             yield lambda saida: obs.update(output=_para_trace(saida))
 
 

@@ -45,6 +45,8 @@ Guia ilustrado, com as telas reais e um caso de exemplo: [manual-langfuse.pdf](m
 | **Session** | um caso (`group_id` = id do caso) |
 | **Trace** | uma execução de agente (`J1`, `E2`, `Guardrail de escopo`...), com `execucao_id`, `modo`, `tentativa` e `modelo` nos metadados |
 | **Primeiro item do trace** | a entrada do agente e a decisão final (saída estruturada), já redigidas |
+| **Version** | a versão do prompt: 8 primeiros caracteres do SHA-256 de persona + prompt do modo. Muda a cada edição do `.md` |
+| **Especialista delegado** | dentro do trace do Executivo, com entrada, saída, versão própria e `delegado_por` |
 | **Span de agente** | o agente rodando; na delegação do Executivo, o especialista aparece aninhado dentro dele |
 | **Generation** | uma chamada ao modelo: prompt, resposta, tokens, latência |
 | **Span de ferramenta** | uma chamada de ferramenta, com argumentos (inclusive a `intencao`) e resultado |
@@ -61,9 +63,14 @@ Bons primeiros filtros: traces por nome do agente, ordenados por latência; e tr
   O Langfuse é ferramenta de engenharia, não registro de decisão.
 - O **orçamento** continua sendo controlado pelo `FIAP_BUDGET_USD` no runtime.
 
+## Comparar versões de prompt
+
+Na tela Tracing, filtre por **Version** ou adicione a coluna. Ao mudar um prompt, os traces novos
+ganham outra versão: compare latência, custo e recusas de guardrail entre as duas. A versão também fica
+no evento `execucao.custo` do registro de casos (`prompt_versao`).
+
 ## Próximos passos
 
-1. Versão de prompt e de modelo em cada trace, para comparar antes e depois.
-2. Datasets do Langfuse com o red team e a amostra J1, rodados como experimentos.
-3. Painel de métricas: taxa de recusa por guardrail, sucesso da autocorreção, % para pessoa, custo e p95 por agente.
-4. Um agente de QA que lê esses dados e propõe casos de teste novos (uma pessoa aprova).
+1. Datasets do Langfuse com o red team e a amostra J1, rodados como experimentos.
+2. Painel de métricas: taxa de recusa por guardrail, sucesso da autocorreção, % para pessoa, custo e p95 por agente.
+3. Um agente de QA que lê esses dados e propõe casos de teste novos (uma pessoa aprova).

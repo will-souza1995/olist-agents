@@ -11,7 +11,7 @@ from agents import OutputGuardrailTripwireTriggered, RunContextWrapper, Runner
 from ... import ferramentas as f
 from ...guardrails import (guardrail_avaliacao_executiva, guardrail_entrada_executivo, guardrail_numeros,
                            guardrail_triagem)
-from ...runtime import AGENTE_ATUAL, HOOKS, RUN_CONFIG, Execucao, ferramenta
+from ...runtime import AGENTE_ATUAL, HOOKS, RUN_CONFIG, Execucao, ferramenta, rodar_observado, versao_prompt
 from .. import jornada, logistico
 from ..base import criar
 from ..schemas import SaidaAvaliacaoExecutiva, SaidaExecutivo, SaidaResumo, SaidaTriagem
@@ -25,8 +25,11 @@ async def _delegar(ctx: RunContextWrapper[Execucao], especialista, pergunta: str
     marca = AGENTE_ATUAL.set(especialista.name)  # nesta tarefa, as ferramentas são do especialista
     execucao.emitir(anterior or NOME, "agente.delegou", para=especialista.name, pergunta=pergunta)
     try:
-        resultado = await Runner.run(especialista, pergunta, context=execucao, hooks=HOOKS,
-                                     max_turns=8, run_config=RUN_CONFIG)
+        # o especialista ganha a própria observação no trace do Executivo: entrada, saída e versão do prompt
+        resultado = await rodar_observado(
+            especialista.name, pergunta, execucao.caso_id,
+            Runner.run(especialista, pergunta, context=execucao, hooks=HOOKS, max_turns=8, run_config=RUN_CONFIG),
+            versao=versao_prompt(especialista), delegado_por=anterior or NOME)
         return resultado.final_output.model_dump()
     except OutputGuardrailTripwireTriggered as recusa:
         motivos = (recusa.guardrail_result.output.output_info or {}).get("motivos", [])

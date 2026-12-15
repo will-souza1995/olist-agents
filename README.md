@@ -49,6 +49,10 @@ vão para uma fila de decisão humana. No resto, os agentes trabalham sozinhos e
 
 ![Resposta do Executivo com números rastreáveis](docs/img/resposta-executivo.png)
 
+## Arquitetura
+
+![Topologia: entradas, guardrails, agentes, fundação e próxima fase](docs/img/topologia.png)
+
 ## Técnicas de IA aplicadas
 
 | Técnica | Onde está |
@@ -115,7 +119,7 @@ Langfuse em http://localhost:3000
 ## Testes e avaliação
 
 ```bash
-.venv/Scripts/python -m unittest discover -s tests -t .                 # 74 testes, sem banco e sem custo
+.venv/Scripts/python -m unittest discover -s tests -t .                 # 75 testes, sem banco e sem custo
 cd pipeline && ../.venv/Scripts/python -m unittest discover -s tests -t .   # 117 testes do pipeline
 python evals/rodar.py red-team                                         # grátis
 python evals/rodar.py j1 --limite 50            # mostra a estimativa; adicione --confirm para rodar

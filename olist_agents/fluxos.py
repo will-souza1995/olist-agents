@@ -26,7 +26,8 @@ from .guardrails import agente_escopo, validar_pergunta
 from .pii import redigir
 from .risco import calcular_score
 from .runtime import (Execucao, ExecucaoBloqueada, ExecucaoFalhou, FalhaTecnica, OrcamentoEsgotado, config_execucao,
-                      executar_agente, rodar_async, rodar_observado)
+                      executar_agente, rodar_async, rodar_observado,
+                      versao_prompt)
 
 REGRA = "Orquestrador (regra)"
 RESPONSAVEIS = ("CX", "Gestor de contas", "Gestão de operações")
@@ -810,7 +811,7 @@ class Orquestrador:
                 "Guardrail de escopo", pergunta, caso_id, Runner.run(
                     agente_escopo, pergunta, context=self._execucao(caso_id),
                     run_config=config_execucao(caso_id, "Guardrail de escopo", execucao_id=execucao_id, modo="escopo")),
-                execucao_id=execucao_id, modo="escopo"))
+                versao=versao_prompt(agente_escopo), execucao_id=execucao_id, modo="escopo"))
         except Exception as erro:
             self.registro.concluir_execucao(execucao_id, "falhou", tokens_entrada=0, tokens_saida=0, chamadas_llm=0,
                                             chamadas_ferramenta=0, custo_usd=0, erro=str(erro)[:300])
