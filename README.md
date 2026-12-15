@@ -76,7 +76,7 @@ Testado do zero num clone limpo (Windows + Docker). Leva uns 10 minutos, a maior
 [Git](https://git-scm.com/) e [Python 3.13](https://www.python.org/downloads/). Node e Postgres não: rodam no Docker.
 
 **1. Baixe o projeto e o dataset**
-- `git clone <url-do-repositório>` e entre na pasta.
+- `git clone https://github.com/will-souza1995/olist-agents.git` e entre na pasta.
 - Baixe o dataset público da Olist no Kaggle
   ([Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce))
   e salve o ZIP, sem descompactar, como `pipeline/data/raw/archive.zip`.
