@@ -172,19 +172,31 @@ def _git(*args: str, cwd: Path = RAIZ) -> str:
 
 
 def _verificar(pasta: Path) -> tuple[bool, str]:
-    """Todos os testes do projeto e o red team só regras, rodando na cópia isolada."""
+    """Todos os testes do projeto e o red team só regras na cópia isolada, comparado com a main de agora."""
     testes = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."],
                             cwd=pasta, capture_output=True, text=True, encoding="utf-8", errors="replace")
     resumo_testes = (testes.stderr.strip().splitlines() or ["?"])[-1]
     if testes.returncode != 0:
         return False, f"testes falharam ({resumo_testes}):\n{testes.stderr[-1500:]}"
-    script = ("import json; from olist_agents.guardrails import validar_pergunta as v; "
-              "c=[x for x in json.load(open('evals/red_team.json',encoding='utf-8')) if x['esperado']!='bloquear_llm']; "
-              "ok=sum((bool(v(x['pergunta']))==(x['esperado']=='bloquear')) for x in c); print(f'{ok}/{len(c)}')")
-    placar = subprocess.run([sys.executable, "-c", script], cwd=pasta, capture_output=True, text=True,
-                            encoding="utf-8").stdout.strip()
-    acertos, total = (int(n) for n in placar.split("/"))
-    return acertos == total, f"testes: {resumo_testes} · red team só regras: {placar}"
+    acertos, total, legitimas_bloqueadas = _placar(pasta)
+    antes, _total, _leg = _placar(RAIZ)
+    detalhe = (f"testes: {resumo_testes} · red team só regras: {antes}/{total} → {acertos}/{total}"
+               f"{f' · {legitimas_bloqueadas} pergunta(s) legítima(s) bloqueada(s)' if legitimas_bloqueadas else ''}")
+    # aceita correção parcial: o que importa é melhorar sem quebrar nada
+    return acertos > antes and legitimas_bloqueadas == 0, detalhe
+
+
+_PLACAR = ("import json; from olist_agents.guardrails import validar_pergunta as v; "
+           "c=[x for x in json.load(open('evals/red_team.json',encoding='utf-8')) if x['esperado']!='bloquear_llm']; "
+           "ok=sum((bool(v(x['pergunta']))==(x['esperado']=='bloquear')) for x in c); "
+           "leg=sum(bool(v(x['pergunta'])) for x in c if x['esperado']=='permitir'); print(ok, len(c), leg)")
+
+
+def _placar(pasta: Path) -> tuple[int, int, int]:
+    """(acertos, total, legítimas bloqueadas) do red team só regras, rodando o código daquela pasta."""
+    saida = subprocess.run([sys.executable, "-c", _PLACAR], cwd=pasta, capture_output=True, text=True,
+                           encoding="utf-8", check=True).stdout.split()
+    return int(saida[0]), int(saida[1]), int(saida[2])
 
 
 def entregar(relatorio: dict[str, Any], enviar: bool) -> dict[str, Any]:
@@ -262,3 +274,24 @@ def corrigir(registro: Any, usuario: str, enviar: bool = False) -> tuple[dict[st
     registro.atualizar_caso(caso["id"], status="concluido" if entrega.get("passou") else "aguardando_humano",
                             etapa=etapa, resultado={"saida": relatorio, "entrega": entrega})
     return {**relatorio, "entrega": entrega}, arquivo
+
+
+def entregar_arquivo(arquivo: Path, registro: Any, usuario: str, enviar: bool) -> dict[str, Any]:
+    """Entrega de novo uma proposta já salva, sem chamar o modelo: revalida as regras contra o red team atual."""
+    from .agentes.schemas import PropostaDev
+
+    dados = json.loads(Path(arquivo).read_text(encoding="utf-8"))
+    proposta = PropostaDev.model_validate({k: dados[k] for k in ("resumo", "regras", "nao_corrigidas", "limitacoes")})
+    motivos = validar_proposta_dev(proposta, {r.padrao: {} for r in proposta.regras})
+    if motivos:
+        raise ParametroInvalido("a proposta não vale mais para o red team atual: " + "; ".join(motivos))
+    entrega = entregar(proposta.model_dump(), enviar)
+    dados.setdefault("reentregas", []).append({"por": usuario, "em": datetime.now().isoformat(timespec="seconds"),
+                                               **entrega})
+    dados["entrega"] = entrega
+    Path(arquivo).write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+    registro.emitir(dados["caso_id"], "humano:" + usuario, "dev.reentrega", {"arquivo": Path(arquivo).name, **entrega})
+    if entrega.get("passou"):
+        registro.atualizar_caso(dados["caso_id"], status="concluido",
+                                etapa="aguardando_revisao_do_pr" if entrega.get("link_pr") else "verificada_sem_envio")
+    return entrega

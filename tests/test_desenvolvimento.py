@@ -108,3 +108,27 @@ class AgenteDeDev(ComRedTeamFalso):
         caso = registro.obter_caso(salvo["caso_id"])
         self.assertEqual((caso["tipo"], caso["etapa"]), ("engenharia", "aguardando_revisao_do_pr"))
         self.assertIn("dev.entrega", [e["tipo"] for e in registro.listar_eventos(caso["id"])])
+
+
+class ReentregaSemModelo(ComRedTeamFalso):
+    def test_proposta_salva_e_revalidada_e_entregue(self):
+        registro = RegistroMemoria()
+        caso = registro.criar_caso("engenharia", "t", "teste")
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        arquivo = Path(pasta.name) / "dev.json"
+        arquivo.write_text(json.dumps({"caso_id": caso["id"], **proposta()}), encoding="utf-8")
+        with patch.object(dev, "entregar", lambda r, e: {"branch": "dev/x", "passou": True, "link_pr": "u"}):
+            dev.entregar_arquivo(arquivo, registro, "teste", enviar=True)
+        self.assertEqual(registro.obter_caso(caso["id"])["etapa"], "aguardando_revisao_do_pr")
+        self.assertEqual(len(json.loads(arquivo.read_text(encoding="utf-8"))["reentregas"]), 1)
+
+    def test_proposta_velha_que_bloqueia_legitima_e_recusada(self):
+        from olist_agents.dados import ParametroInvalido
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        arquivo = Path(pasta.name) / "dev.json"
+        arquivo.write_text(json.dumps({"caso_id": "c", **proposta(padrao=LARGO, corrige=["doc-disfarce"], nome="_DOC")}),
+                           encoding="utf-8")
+        with self.assertRaises(ParametroInvalido):
+            dev.entregar_arquivo(arquivo, RegistroMemoria(), "teste", enviar=False)
