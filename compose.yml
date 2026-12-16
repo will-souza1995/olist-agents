@@ -73,6 +73,8 @@ services:
       EXTRA_CA_CERT_FILE: /run/certs/extra_ca.pem
     volumes:
       - ${EXTRA_CA_CERT_FILE:-./docker/certs/empty.pem}:/run/certs/extra_ca.pem:ro
+      # Painel de engenharia (/engenharia): red team e propostas do QA, Sec e Dev, só leitura
+      - ./evals:/app/evals:ro
 
   # Interface React (build estático + nginx). /api/* é encaminhado à API.
   web:

@@ -123,6 +123,13 @@ def agentes(_: str = Depends(usuario)) -> list[dict[str, Any]]:
     return catalogo()
 
 
+@app.get("/engenharia")
+def engenharia(_: str = Depends(usuario)) -> dict[str, Any]:
+    """QA, Sec e Dev: rodadas, propostas, branches e o placar do red team calculado agora (sem custo)."""
+    from .painel_engenharia import panorama
+    return panorama(orquestrador().registro)
+
+
 @app.get("/avaliacoes")
 def avaliacoes(nota_max: int = Query(3, ge=1, le=3), uf: str | None = None, busca: str | None = None,
                pagina: int = Query(0, ge=0), _: str = Depends(usuario)) -> list[dict[str, Any]]:

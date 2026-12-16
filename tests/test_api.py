@@ -26,6 +26,13 @@ class Api(unittest.TestCase):
     def test_exige_identidade_local(self):
         self.assertEqual(self.cliente.get("/agentes").status_code, 401)
 
+    def test_painel_de_engenharia(self):
+        painel = self.cliente.get("/engenharia", headers=USUARIO).json()
+        placar = painel["red_team"]
+        self.assertEqual(placar["total"], sum(1 for c in placar["casos"] if c["esperado"] != "bloquear_llm"))
+        self.assertTrue(all(r["agente"] in ("qa", "sec", "dev") for r in painel["rodadas"]))
+        self.assertEqual(set(painel["custo_usd"]), {"qa", "sec", "dev"})
+
     def test_catalogo_de_agentes(self):
         fichas = self.cliente.get("/agentes", headers=USUARIO).json()
         nomes = {f["nome"] for f in fichas}

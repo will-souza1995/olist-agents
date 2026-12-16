@@ -1,12 +1,13 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity, Bot, ChevronDown, CircleDollarSign, CornerDownLeft, Database, FolderKanban, Gavel,
+  Activity, Bot, ChevronDown, CircleDollarSign, CornerDownLeft, Database, FlaskConical, FolderKanban, Gavel,
   PanelLeftClose, PanelLeftOpen, PlayCircle, Search, Sparkles, type LucideIcon,
 } from "lucide-react";
 import { get, type Aprovacao, type Caso, type Saude } from "./api";
 import { CasoDetalhe, Casos, Custos, ir } from "./paginas";
 import { Agentes } from "./agentes";
+import { Engenharia } from "./engenharia";
 import { Executivo } from "./executivo";
 import { Simulador } from "./simulador";
 import { ATOR_DO_TIPO, Avatar, fmtUsd, TIPOS } from "./ui";
@@ -26,6 +27,7 @@ const GRUPOS: [string, ItemMenu[]][] = [
     { rota: "/casos", nome: "Casos", sub: "o raciocínio dos agentes", icone: FolderKanban },
     { rota: "/custos", nome: "Custos", sub: "tokens e orçamento", icone: CircleDollarSign },
     { rota: "/agentes", nome: "Agentes", sub: "fichas e prompts", icone: Bot },
+    { rota: "/engenharia", nome: "Engenharia", sub: "QA, Sec e Dev", icone: FlaskConical },
   ]],
 ];
 const ITENS = GRUPOS.flatMap(([, itens]) => itens);
@@ -196,6 +198,7 @@ function App() {
   else if (rota === "/executivo") pagina = <Executivo llm={llm} />;
   else if (rota === "/casos") pagina = <Casos />;
   else if (rota === "/agentes") pagina = <Agentes />;
+  else if (rota === "/engenharia") pagina = <Engenharia />;
   else if (rota === "/custos") pagina = <Custos />;
   else pagina = <Hoje pendentes={pendentes} />;
 
