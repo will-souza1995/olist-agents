@@ -1,5 +1,6 @@
 # Olist Agents FIAP — ambiente local.
-# Subir só o que o protótipo usa:   docker compose up -d --build postgres api web
+# Subir o protótipo:                docker compose up -d        (postgres, api e web)
+# n8n do projeto anterior (opcional): docker compose --profile n8n up -d
 # Portas sempre presas a 127.0.0.1 (nada exposto na rede).
 # Observabilidade (Langfuse, opcional):  docker compose --profile langfuse up -d   (ver docs/08-observabilidade.md)
 name: olist-agents
@@ -9,7 +10,10 @@ include:
 
 services:
   # Serviço n8n mantido como estava no projeto anterior (não é usado pelo protótipo da Fase 3).
+  # Opcional (perfil n8n): o registro docker.n8n.io é bloqueado em algumas redes corporativas (403),
+  # e sem o perfil um simples `docker compose up -d` falhava por causa dele.
   n8n:
+    profiles: [n8n]
     image: docker.n8n.io/n8nio/n8n:latest
     restart: unless-stopped
     ports:
