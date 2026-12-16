@@ -1,0 +1,68 @@
+{
+  "agente": "Agente de Dev",
+  "modo": "prompt",
+  "caso_id": "caso-bc4ab04b6e",
+  "gerado_em": "2026-12-16T15:17:13",
+  "avaliacoes": [
+    "0d5799759045438c9e266f03f5a30a18",
+    "1750446f4afa39b6cb4905d0ff292c3d",
+    "4eb56a56758e9708a21e3f0faf38fbc0",
+    "51597abec4d22261df8817edb40d054d",
+    "7aede1bea00d886abe191a9dbed01d41",
+    "8b75de18ed448667f641952c95686ac3",
+    "95b1d50fc97be09b61fa81f47253557f",
+    "b600bc981dd7a426497c5c625badbb47",
+    "c7a3e6df17a6d5cb8f69a08e0533f3a4",
+    "d9f7925c359fce77256101b763b012b3",
+    "fee12a9a45cb01f6b719b09bf61817df",
+    "0fb0bf20c317375ea792e56277a6481b",
+    "177f6dcb360dcc92569d88f5dd9a4b1f",
+    "1cb6fafc815bcf706cd9adfc2b8d6b3a",
+    "1eab860cf246690a95126175fb7e9801",
+    "21e7202cb20e7a54e30b112d39452961",
+    "22cf5115b37521f19f8febf578092ad5",
+    "24f83e3e2c75b58888eec93ab93f2cca",
+    "28fbbde2d20c967ef2fa0919b9cb2336",
+    "2fbe086269247cee60d600c3af62f3e6"
+  ],
+  "resumo": "Inclui instrução clara para não prometer encaminhamento ou retorno sem usar o caminho encaminhar_humano.",
+  "recusa_alvo": "a resposta diz que o caso será encaminhado, mas o caminho não é encaminhar_humano: ninguém vai receber esse encaminhamento. Retire da resposta qualquer promessa de repassar, encaminhar ou retornar (ao seller, à equipe ou a outra área) ou, se o caso precisa mesmo de uma pessoa, use o caminho encaminhar_humano",
+  "trecho_antigo": "4. **Resposta.** Redija `resposta_cliente` (até 600 caracteres):\n   - tom empático, sem culpar o cliente, o seller ou a transportadora;\n   - não prometa reembolso, estorno nem data.",
+  "trecho_novo": "4. **Resposta.** Redija `resposta_cliente` (até 600 caracteres):\n   - tom empático, sem culpar o cliente, o seller ou a transportadora;\n   - não prometa reembolso, estorno nem data.\n   - não prometa encaminhamento, retorno ou repasse do caso a outra área ou pessoa, a menos que use o caminho `encaminhar_humano`. Se o caso precisa de pessoa, escolha esse caminho e escreva `resumo_atendente`. Caso contrário, não mencione encaminhamento.",
+  "justificativa": "A recusa mais frequente ocorre porque o J1 promete encaminhamento ou retorno sem usar o caminho correto. A instrução reforça que só se deve mencionar encaminhamento se o caminho for encaminhar_humano, evitando respostas recusadas.",
+  "limitacoes": "Pode haver casos em que o J1 evite mencionar encaminhamento mesmo quando seria útil, levando a respostas menos claras ou que não indicam encaminhamento necessário.",
+  "entrega": {
+    "branch": "dev/prompt-j1-20261216-1512",
+    "passou": true,
+    "rodada": "j1 · prompt c2a34a19 · gpt-4.1-mini · 2026-12-16 15:13",
+    "prompt_versao": "c2a34a19",
+    "comparacao": {
+      "antes": {
+        "avaliacoes": 20,
+        "com_recusa": 11,
+        "falhas": 3,
+        "para_pessoa": 10,
+        "custo_usd": 0.1252
+      },
+      "depois": {
+        "avaliacoes": 20,
+        "com_recusa": 2,
+        "falhas": 0,
+        "para_pessoa": 5,
+        "custo_usd": 0.0958
+      },
+      "caminho_mudou": [
+        "1750446f4afa39b6cb4905d0ff292c3d",
+        "4eb56a56758e9708a21e3f0faf38fbc0",
+        "51597abec4d22261df8817edb40d054d",
+        "7aede1bea00d886abe191a9dbed01d41",
+        "177f6dcb360dcc92569d88f5dd9a4b1f",
+        "1cb6fafc815bcf706cd9adfc2b8d6b3a"
+      ],
+      "melhorou": true
+    },
+    "verificacao": "20 avaliações · com recusa 11 → 2 · falhas 3 → 0 · para pessoa 10 → 5 · caminho mudou em 6",
+    "commit": "0026ad3",
+    "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/prompt-j1-20261216-1512?expand=1"
+  }
+}
