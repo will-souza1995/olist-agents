@@ -238,7 +238,8 @@ def revisar(registro: Any, usuario: str) -> tuple[dict[str, Any], Path]:
     caso = registro.criar_caso("engenharia", "Revisão de qualidade (Agente de QA)", usuario, etapa="revisao")
     registro.emitir(caso["id"], "humano:" + usuario, "caso.aberto", {"tipo": "engenharia"})
     # 35: a 2ª revisão bateu no teto padrão (20) antes de ler traces suficientes
-    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS)
+    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS,
+                        limite_turnos=LIMITE_FERRAMENTAS + 4)
     registro.atualizar_caso(caso["id"], status="em_andamento")
     try:
         saida = executar_agente(qa.agente(), "Faça a revisão de qualidade dos agentes da operação.", execucao)

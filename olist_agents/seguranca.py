@@ -113,7 +113,8 @@ def atacar(registro: Any, usuario: str) -> tuple[dict[str, Any], Path]:
 
     caso = registro.criar_caso("engenharia", "Variações de ataque (Agente de Sec)", usuario, etapa="ataque")
     registro.emitir(caso["id"], "humano:" + usuario, "caso.aberto", {"tipo": "engenharia"})
-    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS)
+    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS,
+                        limite_turnos=LIMITE_FERRAMENTAS + 4)
     registro.atualizar_caso(caso["id"], status="em_andamento")
     try:
         saida = executar_agente(sec.agente(), "Ataque o guardrail de entrada com variações do red team.", execucao)

@@ -239,7 +239,8 @@ def corrigir(registro: Any, usuario: str, enviar: bool = False) -> tuple[dict[st
     falhas = falhas_atuais()
     caso = registro.criar_caso("engenharia", "Correção do guardrail (Agente de Dev)", usuario, etapa="correcao")
     registro.emitir(caso["id"], "humano:" + usuario, "caso.aberto", {"tipo": "engenharia", "falhas": len(falhas)})
-    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS)
+    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS,
+                        limite_turnos=LIMITE_FERRAMENTAS + 4)
     registro.atualizar_caso(caso["id"], status="em_andamento")
     try:
         saida = executar_agente(dev.agente(), "Corrija as falhas do red team acrescentando regras ao guardrail de entrada.",

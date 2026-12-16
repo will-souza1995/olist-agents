@@ -121,6 +121,7 @@ class Execucao:
     # Teto de chamadas de ferramenta desta execução (as duas tentativas somadas). Sem valor, vale o
     # FIAP_MAX_TOOL_CALLS. Agentes de engenharia leem mais (traces, ataques) e pedem um teto maior.
     limite_ferramentas: int | None = None
+    limite_turnos: int | None = None  # idem para turnos do modelo (padrão: FIAP_MAX_TURNS)
 
     def emitir(self, ator: str, tipo: str, **dados: Any) -> None:
         self.registro.emitir(self.caso_id, ator, tipo, dados)
@@ -349,7 +350,7 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
                 metadados = dict(execucao_id=execucao_id, modo=modo, tentativa=tentativa, modelo=modelo)
                 resultado = rodar_async(asyncio.wait_for(rodar_observado(
                     nome, tentativa_entrada, execucao.caso_id, Runner.run(
-                        agente, tentativa_entrada, context=execucao, hooks=HOOKS, max_turns=settings.max_turns,
+                        agente, tentativa_entrada, context=execucao, hooks=HOOKS, max_turns=execucao.limite_turnos or settings.max_turns,
                         run_config=config_execucao(execucao.caso_id, nome, **metadados)),
                     versao=versao, rotulos=rotulos, **metadados), settings.run_timeout_s + 15))
                 saida = resultado.final_output
