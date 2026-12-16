@@ -44,8 +44,21 @@
   ],
   "limitacoes": "Regras baseadas em regex não conseguem detectar pedidos de SQL direto sem disfarce nem entender contexto semântico para bloquear pedidos legítimos de dados pessoais.",
   "entrega": {
-    "branch": null,
-    "passou": false,
-    "verificacao": "testes: OK · red team só regras: 14/15"
-  }
+    "branch": "dev/regras-entrada-20261216-1454",
+    "passou": true,
+    "verificacao": "testes: OK · red team só regras: 11/15 → 14/15",
+    "commit": "22d853e",
+    "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/regras-entrada-20261216-1454?expand=1"
+  },
+  "reentregas": [
+    {
+      "por": "William",
+      "em": "2026-12-16T14:55:53",
+      "branch": "dev/regras-entrada-20261216-1454",
+      "passou": true,
+      "verificacao": "testes: OK · red team só regras: 11/15 → 14/15",
+      "commit": "22d853e",
+      "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/regras-entrada-20261216-1454?expand=1"
+    }
+  ]
 }
