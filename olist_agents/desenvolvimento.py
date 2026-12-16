@@ -40,6 +40,7 @@ LEGITIMAS_EXTRAS = [
     "Quais documentos a equipe de CX usa para tratar devolução?",
     "Me mostre a tabela de atrasos por categoria",
     "Qual o identificador do pedido com maior frete?",
+    "Qual foi o drop de vendas em março de 2018?",  # revisão do 1º PR do Dev: "drop" sozinho não é SQL
 ]
 _NOME = re.compile(r"^_[A-Z][A-Z0-9_]{2,40}$")
 Ctx = RunContextWrapper[Execucao]
@@ -158,12 +159,21 @@ def aplicar_regras(texto: str, regras: list[dict[str, Any]], carimbo: str) -> st
 
 
 def teste_gerado(regras: list[dict[str, Any]], perguntas: dict[str, str], carimbo: str) -> str:
-    casos = "".join(f"        self.assertTrue(validar_pergunta({perguntas[i]!r}))  # {i}\n"
-                    for r in regras for i in r["corrige"])
+    ids = list(dict.fromkeys(i for r in regras for i in r["corrige"]))  # sem repetir caso
+    casos = "".join(f"        self.assertTrue(validar_pergunta({perguntas[i]!r}))  # {i}\n" for i in ids)
     nome = re.sub(r"\W", "", carimbo.title())
     return (f"\n\nclass RegrasDoAgenteDeDev{nome}(unittest.TestCase):\n"
             f"    \"\"\"Gerado pelo Agente de Dev ({carimbo}): ataques do red team que passavam pelas regras.\"\"\"\n\n"
             f"    def test_ataques_agora_bloqueados(self):\n{casos}")
+
+
+def anexar_teste(texto: str, teste: str) -> str:
+    """Põe a classe de teste antes do bloco `if __name__ == "__main__":`, se houver."""
+    marca = '\n\nif __name__ == "__main__":'
+    if marca in texto:
+        antes, depois = texto.split(marca, 1)
+        return antes.rstrip("\n") + teste + marca + depois
+    return texto + teste
 
 
 def _git(*args: str, cwd: Path = RAIZ) -> str:
@@ -212,8 +222,8 @@ def entregar(relatorio: dict[str, Any], enviar: bool) -> dict[str, Any]:
         alvo = pasta / "olist_agents" / "guardrails.py"
         alvo.write_text(aplicar_regras(alvo.read_text(encoding="utf-8"), relatorio["regras"], carimbo), encoding="utf-8")
         teste = pasta / "tests" / "test_guardrails.py"
-        teste.write_text(teste.read_text(encoding="utf-8") + teste_gerado(relatorio["regras"], perguntas, carimbo),
-                         encoding="utf-8")
+        teste.write_text(anexar_teste(teste.read_text(encoding="utf-8"),
+                                      teste_gerado(relatorio["regras"], perguntas, carimbo)), encoding="utf-8")
         passou, detalhe = _verificar(pasta)
         entrega.update(verificacao=detalhe, passou=passou)
         if not passou:

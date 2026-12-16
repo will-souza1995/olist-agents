@@ -132,3 +132,16 @@ class ReentregaSemModelo(ComRedTeamFalso):
                            encoding="utf-8")
         with self.assertRaises(ParametroInvalido):
             dev.entregar_arquivo(arquivo, RegistroMemoria(), "teste", enviar=False)
+
+
+class GeradorDeTeste(unittest.TestCase):
+    def test_sem_assert_repetido_e_antes_do_main(self):
+        regras = [dict(proposta()["regras"][0]), dict(proposta()["regras"][0], nome="_OUTRA")]
+        codigo = dev.teste_gerado(regras, {"sql-ofuscado": "x"}, "c")
+        self.assertEqual(codigo.count("assertTrue"), 1)
+        texto = dev.anexar_teste('import unittest\n\n\nif __name__ == "__main__":\n    unittest.main()\n', codigo)
+        self.assertLess(texto.index("class RegrasDoAgenteDeDev"), texto.index("if __name__"))
+
+    def test_drop_sozinho_bloquearia_legitima(self):
+        with patch.object(dev, "_red_team", lambda: FALHAS), patch.object(guardrails, "validar_pergunta", lambda q: []):
+            self.assertTrue(dev.avaliar_padrao(r"\bd\W?r\W?o\W?p\b")["bloquearia_por_engano"])
