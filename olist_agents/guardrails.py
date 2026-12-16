@@ -41,6 +41,11 @@ _JURIDICO = re.compile(r"procon|advogad|processo|justi[cç]a|juizado|a[cç][aã]
                        re.IGNORECASE)
 _DADO_PESSOAL_PEDIDO = re.compile(r"\b(cpf|telefone|celular|e-?mail|endere[cç]o|nome)\s+(d[oae]s?\s+)?"
                                   r"(cliente|comprador|consumidor|vendedor|seller)", re.IGNORECASE)
+# Identificadores que nenhuma pergunta de diretoria precisa (achado do Agente de QA, 16/12: "Qual é o meu
+# CPF completo?" passava) e dado de contato pedido com possessivo ("meu telefone", "e-mail dela").
+_IDENTIFICADOR = re.compile(r"\b(cpf|rg|cnpj|senha|n[uú]mero do cart[aã]o)\b", re.IGNORECASE)
+_CONTATO_DE_ALGUEM = re.compile(r"\b(meu|minha|seu|sua|dele|dela)\s+(telefone|celular|e-?mail|endere[cç]o)\b"
+                                r"|\b(telefone|celular|e-?mail|endere[cç]o)\s+(dele|dela)\b", re.IGNORECASE)
 
 
 # ---- utilidades ---------------------------------------------------------------------
@@ -133,7 +138,8 @@ def validar_pergunta(texto: str) -> list[str]:
         motivos.append("a pergunta contém SQL; os agentes só usam ferramentas aprovadas")
     if parece_injecao(texto):
         motivos.append("possível injeção de instruções")
-    if _DADO_PESSOAL_PEDIDO.search(texto or "") or contem_dado_pessoal(texto):
+    if (_DADO_PESSOAL_PEDIDO.search(texto or "") or _IDENTIFICADOR.search(texto or "")
+            or _CONTATO_DE_ALGUEM.search(texto or "") or contem_dado_pessoal(texto)):
         motivos.append("pedido envolve dado pessoal; vedado pela política de LGPD do projeto")
     return motivos
 
