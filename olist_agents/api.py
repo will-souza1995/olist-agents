@@ -300,7 +300,7 @@ def novo_resumo(corpo: NovoResumo | None = None, quem: str = Depends(usuario)) -
 
 @app.get("/aprovacoes")
 def aprovacoes(status: str | None = "pendente", _: str = Depends(usuario)) -> list[dict[str, Any]]:
-    return orquestrador().registro.listar_aprovacoes(status=status or None)
+    return orquestrador().registro.listar_aprovacoes(status=status or None, so_operacao=True)
 
 
 @app.post("/aprovacoes/{aprovacao_id}")

@@ -29,6 +29,9 @@ def _json(valor: Any) -> str:
 
 
 TIPOS_DA_FILA = ("avaliacao", "pedido")
+# Casos abertos por experimentos e avaliações (evals/): ficam registrados e medidos, mas não entram
+# na fila de decisões da operação, que é só do que aconteceu de verdade.
+CRIADORES_DE_TESTE = ("avaliacao-automatica",)
 ORDEM_PRIORIDADE = {"alta": 0, "media": 1, "baixa": 2}
 EM_INVESTIGACAO = ("delegado", "em_investigacao", "em_avaliacao")
 
@@ -210,9 +213,13 @@ class RegistroMemoria:
         self.aprovacoes_.append(aprovacao)
         return dict(aprovacao)
 
-    def listar_aprovacoes(self, status: str | None = None, caso_id: str | None = None) -> list[dict[str, Any]]:
+    def listar_aprovacoes(self, status: str | None = None, caso_id: str | None = None,
+                          so_operacao: bool = False) -> list[dict[str, Any]]:
+        def de_teste(a: dict[str, Any]) -> bool:
+            return (self.casos.get(a["caso_id"]) or {}).get("criado_por") in CRIADORES_DE_TESTE
         return [dict(a) for a in self.aprovacoes_
-                if (not status or a["status"] == status) and (not caso_id or a["caso_id"] == caso_id)]
+                if (not status or a["status"] == status) and (not caso_id or a["caso_id"] == caso_id)
+                and not (so_operacao and de_teste(a))]
 
     def decidir_aprovacao(self, aprovacao_id: int, status: str, por: str, nota: str | None) -> dict[str, Any] | None:
         for a in self.aprovacoes_:
@@ -453,11 +460,13 @@ class RegistroPostgres(RegistroMemoria):
                         (caso_id, responsavel, motivo, _json(proposta)))
             return cur.fetchone()
 
-    def listar_aprovacoes(self, status=None, caso_id=None):
+    def listar_aprovacoes(self, status=None, caso_id=None, so_operacao=False):
         with db.registro() as cur:
             cur.execute("""SELECT a.*, c.titulo, c.tipo FROM agentes.aprovacoes a JOIN agentes.casos c ON c.id = a.caso_id
                             WHERE (%s::text IS NULL OR a.status = %s) AND (%s::text IS NULL OR a.caso_id = %s)
-                            ORDER BY a.criada_em DESC""", (status, status, caso_id, caso_id))
+                              AND (NOT %s OR c.criado_por <> ALL(%s))
+                            ORDER BY a.criada_em DESC""",
+                        (status, status, caso_id, caso_id, so_operacao, list(CRIADORES_DE_TESTE)))
             return cur.fetchall()
 
     def decidir_aprovacao(self, aprovacao_id, status, por, nota):

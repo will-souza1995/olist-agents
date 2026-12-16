@@ -26,7 +26,7 @@ from .guardrails import agente_escopo, validar_pergunta
 from .pii import redigir
 from .risco import calcular_score
 from .runtime import (Execucao, ExecucaoBloqueada, ExecucaoFalhou, FalhaTecnica, OrcamentoEsgotado, config_execucao,
-                      executar_agente, rodar_async, rodar_observado,
+                      executar_agente, rodar_async, rodar_observado, rotulos_do_trace,
                       versao_prompt)
 
 REGRA = "Orquestrador (regra)"
@@ -812,7 +812,8 @@ class Orquestrador:
                 "Guardrail de escopo", pergunta, caso_id, Runner.run(
                     agente_escopo, pergunta, context=self._execucao(caso_id),
                     run_config=config_execucao(caso_id, "Guardrail de escopo", execucao_id=execucao_id, modo="escopo")),
-                versao=versao_prompt(agente_escopo), execucao_id=execucao_id, modo="escopo"))
+                versao=versao_prompt(agente_escopo), execucao_id=execucao_id, modo="escopo",
+                rotulos=rotulos_do_trace(self.registro, caso_id, "Guardrail de escopo")))
         except Exception as erro:
             self.registro.concluir_execucao(execucao_id, "falhou", tokens_entrada=0, tokens_saida=0, chamadas_llm=0,
                                             chamadas_ferramenta=0, custo_usd=0, erro=str(erro)[:300])
@@ -1002,7 +1003,7 @@ class Orquestrador:
     def decisoes_pendentes(self) -> list[dict[str, Any]]:
         """Pendências já resumidas para decidir em segundos: o fato, a recomendação e a mensagem."""
         itens = []
-        for a in self.registro.listar_aprovacoes(status="pendente"):
+        for a in self.registro.listar_aprovacoes(status="pendente", so_operacao=True):
             caso = self.registro.obter_caso(a["caso_id"])
             if not caso:
                 continue

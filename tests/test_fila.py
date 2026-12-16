@@ -154,3 +154,16 @@ class ChegadaEmLote(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilaDeDecisoesSoDaOperacao(unittest.TestCase):
+    def test_casos_de_experimento_ficam_fora_das_decisoes(self):
+        registro = RegistroMemoria()
+        real = registro.criar_caso("avaliacao", "real", "demo", referencia="r1")
+        teste = registro.criar_caso("avaliacao", "teste", "avaliacao-automatica", referencia="r2")
+        for caso in (real, teste):
+            registro.criar_aprovacao(caso["id"], "CX", "decidir", {})
+        todas = {a["caso_id"] for a in registro.listar_aprovacoes(status="pendente")}
+        operacao = {a["caso_id"] for a in registro.listar_aprovacoes(status="pendente", so_operacao=True)}
+        self.assertEqual(todas, {real["id"], teste["id"]})  # o experimento continua registrado
+        self.assertEqual(operacao, {real["id"]})            # mas não pede decisão a ninguém

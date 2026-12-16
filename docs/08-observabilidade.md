@@ -63,6 +63,23 @@ Bons primeiros filtros: traces por nome do agente, ordenados por latência; e tr
   O Langfuse é ferramenta de engenharia, não registro de decisão.
 - O **orçamento** continua sendo controlado pelo `FIAP_BUDGET_USD` no runtime.
 
+## Filtrar por etiqueta
+
+Todo trace leva **User** (quem abriu o caso) e **Tags** no formato `chave:valor`. Em
+Tracing → Filters → **Trace Tags**, combine as que quiser:
+
+| Tag | Valores | Pergunta que responde |
+|---|---|---|
+| `agente:` | `qa`, `jornada`, `logistico`, `executivo`, `guardrail` | quem rodou? |
+| `area:` | `engenharia`, `operacao`, `governanca` | cuida do sistema, do negócio ou das regras? |
+| `etapa:` | `j1`, `l3`, `e2`, `revisao`… | qual modo do agente? |
+| `caso:` | `avaliacao`, `pedido`, `pergunta`, `engenharia`… | que tipo de caso? |
+| `origem:` | `real`, `experimento` | operação ou teste do `evals/`? |
+
+Exemplo: tudo o que o Agente de QA fez = `agente:qa`. Só a operação de verdade = `origem:real`.
+Traces antigos (antes de 16/12) não têm etiquetas. Casos de experimento (`avaliacao-automatica`)
+ficam no registro, mas fora da fila de Decisões do painel.
+
 ## Comparar versões de prompt
 
 Na tela Tracing, filtre por **Version** ou adicione a coluna. Ao mudar um prompt, os traces novos

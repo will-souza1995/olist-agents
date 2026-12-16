@@ -265,13 +265,33 @@ if settings.has_openai_key:
     set_default_openai_client(AsyncOpenAI(max_retries=settings.openai_max_retries), use_for_tracing=False)
 
 
+def rotulos_do_trace(registro: Any, caso_id: str | None, nome: str) -> dict[str, Any]:
+    """User (quem abriu o caso) e Tags do trace no Langfuse. Só leitura; sem caso, só o agente."""
+    from .registro import CRIADORES_DE_TESTE
+
+    caso = None
+    if caso_id and registro is not None:
+        try:
+            caso = registro.obter_caso(caso_id)
+        except Exception:  # rótulo é conveniência: nunca derruba a execução
+            caso = None
+    caso = caso or {}
+    criado_por = caso.get("criado_por")
+    return {"usuario": criado_por,
+            "tags": observabilidade.etiquetas(nome, caso.get("tipo"), criado_por in CRIADORES_DE_TESTE)}
+
+
 async def rodar_observado(nome: str, entrada: Any, caso_id: str | None, corrotina: Any,
-                          versao: str | None = None, **metadados: Any) -> Any:
-    """Aguarda um Runner.run dentro da observação raiz do Langfuse (entrada, decisão e versão do prompt)."""
+                          versao: str | None = None, rotulos: dict[str, Any] | None = None,
+                          **metadados: Any) -> Any:
+    """Aguarda um Runner.run dentro da observação raiz do Langfuse (entrada, decisão e versão do prompt).
+
+    `rotulos` vem de `rotulos_do_trace` (User e Tags do trace)."""
     if versao:
         metadados["prompt_versao"] = versao
     tentativa = metadados.get("tentativa")
-    with observabilidade.observar(nome, entrada, caso_id, metadados, versao=versao) as registrar:
+    with observabilidade.observar(nome, entrada, caso_id, metadados, versao=versao,
+                                  **(rotulos or {})) as registrar:
         try:
             resultado = await corrotina
         except OutputGuardrailTripwireTriggered:
@@ -317,6 +337,7 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
     execucao.chamadas_ferramenta = 0
     execucao.inicio = time.monotonic()
     tentativa_entrada = entrada
+    rotulos = rotulos_do_trace(registro, execucao.caso_id, rotulo or agente.name)
     status, erro, saida = "falhou", None, None
     try:
         for tentativa in (1, 2):
@@ -327,7 +348,7 @@ def executar_agente(agente: Agent[Execucao], entrada: str, execucao: Execucao,
                     nome, tentativa_entrada, execucao.caso_id, Runner.run(
                         agente, tentativa_entrada, context=execucao, hooks=HOOKS, max_turns=settings.max_turns,
                         run_config=config_execucao(execucao.caso_id, nome, **metadados)),
-                    versao=versao, **metadados), settings.run_timeout_s + 15))
+                    versao=versao, rotulos=rotulos, **metadados), settings.run_timeout_s + 15))
                 saida = resultado.final_output
                 status = "concluida"
                 break

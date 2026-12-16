@@ -97,3 +97,23 @@ class TestMascara(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EtiquetasDoTrace(unittest.TestCase):
+    def test_etiquetas_dizem_quem_rodou_e_de_onde_veio(self):
+        from olist_agents.observabilidade import etiquetas
+        self.assertEqual(etiquetas("Agente de QA · revisão", "engenharia"),
+                         ["agente:qa", "area:engenharia", "etapa:revisao", "caso:engenharia", "origem:real"])
+        self.assertEqual(etiquetas("Agente Logístico · L3", "pedido", de_teste=True),
+                         ["agente:logistico", "area:operacao", "etapa:l3", "caso:pedido", "origem:experimento"])
+        self.assertEqual(etiquetas("Guardrail de escopo"), ["agente:guardrail", "area:governanca", "origem:real"])
+
+    def test_rotulos_do_trace_usam_quem_abriu_o_caso(self):
+        from olist_agents.registro import RegistroMemoria
+        from olist_agents.runtime import rotulos_do_trace
+        registro = RegistroMemoria()
+        caso = registro.criar_caso("avaliacao", "t", "avaliacao-automatica")
+        rotulos = rotulos_do_trace(registro, caso["id"], "Agente da Jornada do Cliente · J1")
+        self.assertEqual(rotulos["usuario"], "avaliacao-automatica")
+        self.assertIn("origem:experimento", rotulos["tags"])
+        self.assertEqual(rotulos_do_trace(registro, "caso-inexistente", "Agente de QA · revisão")["usuario"], None)

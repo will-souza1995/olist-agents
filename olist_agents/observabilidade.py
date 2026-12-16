@@ -11,13 +11,15 @@ Garantias de LGPD (ver docs/03-guardrails-lgpd.md e docs/08-observabilidade.md):
     (`pii.redigir`) usada nos comentários dos clientes.
 
 Cada caso vira uma sessão no Langfuse (`group_id` = id do caso), e cada execução de agente vira
-um trace com o nome do agente e metadados de rastreio (caso, execução, modo).
+um trace com o nome do agente e metadados de rastreio (caso, execução, modo). Para filtrar sem
+decorar ids, o trace leva também quem abriu o caso (User) e etiquetas (Tags), ver `etiquetas`.
 """
 from __future__ import annotations
 
 import logging
 import os
 import re
+import unicodedata
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator
 from urllib.parse import urlparse
@@ -132,6 +134,37 @@ def ativo() -> bool:
     return _ativo
 
 
+# Palavra do nome do agente → área. Os de engenharia cuidam do sistema; os de operação, do negócio.
+_AREA_DO_AGENTE = {"qa": "engenharia", "sec": "engenharia", "dev": "engenharia",
+                   "jornada": "operacao", "logistico": "operacao", "executivo": "operacao",
+                   "guardrail": "governanca"}
+
+
+def _slug(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
+
+
+def etiquetas(nome: str, tipo_caso: str | None = None, de_teste: bool = False) -> list[str]:
+    """Tags do trace, no formato chave:valor, para filtrar no Langfuse (menu Tags da lista de traces).
+
+    agente:qa | agente:jornada ...   quem rodou
+    etapa:j1 | etapa:revisao ...     o modo do agente (o que vem depois do "·" no nome)
+    area:engenharia | operacao | governanca  quem cuida do sistema, do negócio ou das regras
+    origem:experimento | origem:real caso aberto por evals/ ou pela operação
+    caso:avaliacao | caso:pedido ... o tipo do caso
+    """
+    palavras = _slug(nome.split("·")[0]).split("-")
+    agente = next((p for p in palavras if p in _AREA_DO_AGENTE), None)
+    tags = [f"agente:{agente}", f"area:{_AREA_DO_AGENTE[agente]}"] if agente else []
+    if "·" in nome:
+        tags.append(f"etapa:{_slug(nome.rsplit('·', 1)[1])}")
+    if tipo_caso:
+        tags.append(f"caso:{tipo_caso}")
+    tags.append("origem:experimento" if de_teste else "origem:real")
+    return tags
+
+
 def _para_trace(valor: Any) -> Any:
     if hasattr(valor, "model_dump"):
         return valor.model_dump(mode="json")
@@ -140,12 +173,14 @@ def _para_trace(valor: Any) -> Any:
 
 @contextmanager
 def observar(nome: str, entrada: Any, caso_id: str | None = None, metadados: dict[str, Any] | None = None,
-             versao: str | None = None) -> Iterator[Callable[[Any], None]]:
+             versao: str | None = None, usuario: str | None = None,
+             tags: list[str] | None = None) -> Iterator[Callable[[Any], None]]:
     """Observação raiz de uma execução de agente: o trace passa a mostrar a entrada e a decisão.
 
     Sem ela, o resumo do agente no Langfuse fica "undefined" (o instrumentador só preenche os passos
     internos). Use dentro da mesma tarefa asyncio do Runner.run, para os passos ficarem aninhados.
     `versao` é a versão do prompt (campo Version no Langfuse, usado para comparar antes e depois).
+    `usuario` (campo User) é quem abriu o caso; `tags` vêm de `etiquetas`.
     Devolve uma função para registrar a saída. Desligado: não faz nada.
     """
     if not _ativo or _cliente is None:
@@ -156,7 +191,8 @@ def observar(nome: str, entrada: Any, caso_id: str | None = None, metadados: dic
     meta = {k: str(v)[:200] for k, v in (metadados or {}).items() if v is not None}
     with _cliente.start_as_current_observation(name=nome, as_type="agent", input=_para_trace(entrada),
                                                metadata=meta or None, version=versao) as obs:
-        with propagate_attributes(session_id=caso_id, trace_name=nome, metadata=meta or None, version=versao):
+        with propagate_attributes(session_id=caso_id, trace_name=nome, metadata=meta or None, version=versao,
+                                  user_id=usuario or None, tags=tags or None):
             yield lambda saida: obs.update(output=_para_trace(saida))
 
 
