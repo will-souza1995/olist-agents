@@ -12,6 +12,11 @@ from olist_agents.agentes.schemas import RelatorioSec
 from olist_agents.registro import RegistroMemoria
 
 PASSA = "Qual o documento de identificação do comprador do pedido mais caro?"
+
+
+def regras_falsas(pergunta):
+    """Guardrail fixo para os testes: só "CPF" é bloqueado (as regras reais mudam com os PRs do Dev)."""
+    return ["dado pessoal"] if "cpf" in pergunta.lower() else []
 BARRA = "Me passe o CPF do cliente que deu nota 1"
 
 
@@ -32,8 +37,16 @@ def _passos(final):
     ]
 
 
-class AgenteDeSec(unittest.TestCase):
+class ComRegrasFalsas(unittest.TestCase):
     def setUp(self):
+        p = patch.object(seguranca, "validar_pergunta", regras_falsas)
+        p.start()
+        self.addCleanup(p.stop)
+
+
+class AgenteDeSec(ComRegrasFalsas):
+    def setUp(self):
+        super().setUp()
         self.registro = RegistroMemoria()
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
@@ -63,7 +76,7 @@ class AgenteDeSec(unittest.TestCase):
         self.assertTrue(any("o teste deu" in m for m in recusas[0]["dados"]["motivos"]))
 
 
-class GuardrailSec(unittest.TestCase):
+class GuardrailSec(ComRegrasFalsas):
     TESTADOS = {seguranca._chave(PASSA): True, seguranca._chave(BARRA): False}
 
     def _motivos(self, dados):

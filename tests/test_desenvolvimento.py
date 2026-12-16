@@ -26,11 +26,17 @@ def proposta(padrao=DROP, corrige=("sql-ofuscado",), nome="_SQL_OFUSCADO"):
                         "comentario": "DROP com letras separadas"}]}
 
 
+def regras_falsas(pergunta):
+    """Guardrail fixo para os testes: nada é bloqueado (as regras reais mudam com os PRs do Dev)."""
+    return []
+
+
 class ComRedTeamFalso(unittest.TestCase):
     def setUp(self):
-        p = patch.object(dev, "_red_team", lambda: FALHAS)
-        p.start()
-        self.addCleanup(p.stop)
+        for alvo, nome, valor in [(dev, "_red_team", lambda: FALHAS), (guardrails, "validar_pergunta", regras_falsas)]:
+            p = patch.object(alvo, nome, valor)
+            p.start()
+            self.addCleanup(p.stop)
 
 
 class AvaliacaoDePadrao(ComRedTeamFalso):

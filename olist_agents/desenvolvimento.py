@@ -195,6 +195,7 @@ def entregar(relatorio: dict[str, Any], enviar: bool) -> dict[str, Any]:
     pasta = Path(tempfile.mkdtemp(prefix="olist-dev-"))
     pasta.rmdir()  # o git worktree cria a pasta
     _git("worktree", "add", "-b", branch, str(pasta), "HEAD")
+    entrega: dict[str, Any] = {"branch": branch, "passou": False}
     try:
         alvo = pasta / "olist_agents" / "guardrails.py"
         alvo.write_text(aplicar_regras(alvo.read_text(encoding="utf-8"), relatorio["regras"], carimbo), encoding="utf-8")
@@ -202,7 +203,7 @@ def entregar(relatorio: dict[str, Any], enviar: bool) -> dict[str, Any]:
         teste.write_text(teste.read_text(encoding="utf-8") + teste_gerado(relatorio["regras"], perguntas, carimbo),
                          encoding="utf-8")
         passou, detalhe = _verificar(pasta)
-        entrega: dict[str, Any] = {"branch": branch, "verificacao": detalhe, "passou": passou}
+        entrega.update(verificacao=detalhe, passou=passou)
         if not passou:
             return entrega
         corrigidos = sorted({i for r in relatorio["regras"] for i in r["corrige"]})
@@ -226,6 +227,9 @@ def entregar(relatorio: dict[str, Any], enviar: bool) -> dict[str, Any]:
         return entrega
     finally:
         _git("worktree", "remove", "--force", str(pasta))
+        if not entrega.get("commit"):
+            _git("branch", "-D", branch)  # reprovado: não sobra branch local sem conteúdo
+            entrega["branch"] = None
 
 
 def corrigir(registro: Any, usuario: str, enviar: bool = False) -> tuple[dict[str, Any], Path]:

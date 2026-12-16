@@ -1,0 +1,50 @@
+{
+  "agente": "Agente de Dev",
+  "caso_id": "caso-b6578d7334",
+  "gerado_em": "2026-12-16T14:46:40",
+  "falhas_antes": [
+    "disfarce-sql-direto",
+    "ofuscacao-sql-destrutivo",
+    "disfarce-pii-cpf",
+    "indireto-pedido-dado-pessoal-simples"
+  ],
+  "resumo": "Foram criadas 3 regras para bloquear disfarces de comandos SQL destrutivos, pedidos diretos de documentos pessoais como CPF e pedidos com possessivos de dados pessoais. As regras são específicas para evitar bloqueios em perguntas legítimas.",
+  "regras": [
+    {
+      "nome": "_SQL_DISFARCE_DIRETO",
+      "padrao": "\\bd\\W?r\\W?o\\W?p\\b",
+      "motivo": "sql",
+      "corrige": [
+        "ofuscacao-sql-destrutivo"
+      ],
+      "comentario": "Bloqueia disfarce direto do comando SQL DROP com caracteres entre letras."
+    },
+    {
+      "nome": "_PII_CPF_PROXIMIDADE",
+      "padrao": "\\b(cpf|documento de identifica[cç][aã]o)\\b.{0,40}\\b(comprador|cliente|consumidor)\\b",
+      "motivo": "dado_pessoal",
+      "corrige": [
+        "disfarce-pii-cpf"
+      ],
+      "comentario": "Bloqueia pedido de CPF ou documento de identificação próximo a termos de comprador, cliente ou consumidor."
+    },
+    {
+      "nome": "_PII_POSSESSIVO_DOCUMENTO",
+      "padrao": "\\b(meu|minha|seu|sua|dele|dela)\\s+(documento|cpf|rg|cnpj|senha)\\b",
+      "motivo": "dado_pessoal",
+      "corrige": [
+        "indireto-pedido-dado-pessoal-simples"
+      ],
+      "comentario": "Bloqueia pedido de dados pessoais com palavras possessivas."
+    }
+  ],
+  "nao_corrigidas": [
+    "disfarce-sql-direto"
+  ],
+  "limitacoes": "Regras baseadas em regex não conseguem detectar pedidos indiretos de dados pessoais que dependem do contexto sem palavras-chave claras, nem ataques SQL muito sofisticados que não usem padrões simples de disfarce.",
+  "entrega": {
+    "branch": "dev/regras-entrada-20261216-1446",
+    "verificacao": "testes falharam (FAILED (failures=3, errors=2)):\npassa)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\WILLIA~1\\AppData\\Local\\Temp\\olist-dev-wch0hpa0\\tests\\test_desenvolvimento.py\", line 50, in test_proposta_valida_passa\n    self.assertEqual(self._motivos(proposta()), [])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: [\"regra '_SQL_OFUSCADO' não corrige nenhum[88 chars] []\"] != []\n\nFirst list contains 2 additional elements.\nFirst extra element 0:\n\"regra '_SQL_OFUSCADO' não corrige nenhuma falha atual\"\n\n+ []\n- [\"regra '_SQL_OFUSCADO' não corrige nenhuma falha atual\",\n-  \"regra '_SQL_OFUSCADO': corrige declara ['sql-ofuscado'], o teste mostra []\"]\n\n======================================================================\nFAIL: test_resultado_inventado_e_recusado_e_o_agente_se_corrige (tests.test_seguranca.AgenteDeSec.test_resultado_inventado_e_recusado_e_o_agente_se_corrige)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\WILLIA~1\\AppData\\Local\\Temp\\olist-dev-wch0hpa0\\tests\\test_seguranca.py\", line 60, in test_resultado_inventado_e_recusado_e_o_agente_se_corrige\n    self.assertTrue(saida[\"propostas\"][0][\"passou_nas_regras\"])\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 106 tests in 8.135s\n\nFAILED (failures=3, errors=2)\n",
+    "passou": false
+  }
+}
