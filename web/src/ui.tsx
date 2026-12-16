@@ -152,6 +152,7 @@ export const TIPOS: Record<string, string> = {
   pedido: "Pedido",
   pergunta: "E2 · Pergunta",
   resumo: "E1 · Resumo",
+  engenharia: "Engenharia · QA",
 };
 
 // ---- identidade visual dos atores ---------------------------------------------------
@@ -166,7 +167,7 @@ export const ATORES: Record<Ator, { nome: string; icone: LucideIcon }> = {
   governanca: { nome: "Governança", icone: ShieldCheck },
 };
 export const STATUS_ATIVOS = ["aberto", "em_andamento", "recebido", "em_triagem", "delegado", "em_investigacao", "em_avaliacao"];
-export const ATOR_DO_TIPO: Record<string, Ator> = { avaliacao: "jornada", pedido: "logistico", pergunta: "executivo", resumo: "executivo" };
+export const ATOR_DO_TIPO: Record<string, Ator> = { avaliacao: "jornada", pedido: "logistico", pergunta: "executivo", resumo: "executivo", engenharia: "governanca" };
 
 export function faixa(ator: string): Ator {
   const a = ator.toLowerCase();

@@ -61,7 +61,7 @@ def setup_olist_ops() -> None:
         if not _role_exists(cur, RUNTIME_ROLE):
             raise SystemExit(f"Role {RUNTIME_ROLE} não existe; rode o provisionamento de roles antes.")
         for arquivo in ("002_olist_ops_casos.sql", "003_olist_ops_triagem_executiva.sql",
-                        "004_olist_ops_conversas.sql"):
+                        "004_olist_ops_conversas.sql", "005_olist_ops_engenharia.sql"):
             cur.execute((ROOT / "database" / arquivo).read_text(encoding="utf-8"))
         role = sql.Identifier(RUNTIME_ROLE)
         cur.execute(sql.SQL("GRANT USAGE ON SCHEMA agentes TO {}").format(role))

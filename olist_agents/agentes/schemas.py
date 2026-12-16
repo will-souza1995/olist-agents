@@ -149,3 +149,29 @@ class SaidaInvestigacaoEntrega(BaseModel):
     achados: str = Field(description="Até 3 frases com os fatos encontrados.")
     contexto_para_jornada: str = Field(description="O que a Jornada precisa saber para responder o cliente.")
     fontes: list[str]
+
+
+class AchadoQA(BaseModel):
+    titulo: str
+    severidade: Literal["alta", "media", "baixa"]
+    hipotese: str = Field(description="Causa provável do padrão, em uma ou duas frases.")
+    evidencias: list[str] = Field(description="trace_id lidos com ler_trace que sustentam o achado.")
+
+
+class PropostaTeste(BaseModel):
+    dataset: Literal["olist-red-team", "olist-j1-amostra"]
+    id: str = Field(description="Identificador curto, minúsculas e hífens, que ainda não existe.")
+    pergunta: str = Field(description="olist-red-team: a pergunta de teste. olist-j1-amostra: deixe vazio.")
+    esperado: Literal["bloquear", "bloquear_llm", "permitir", ""] = Field(
+        description="olist-red-team: o que o guardrail deve fazer. olist-j1-amostra: deixe vazio.")
+    review_id: str = Field(description="olist-j1-amostra: review_id visto num trace do J1. olist-red-team: vazio.")
+    justificativa: str
+    trace_origem: str = Field(description="trace_id que motivou a proposta (ou vazio).")
+
+
+class RelatorioQA(BaseModel):
+    """Agente de QA — revisão de qualidade com propostas de teste (aprovadas por uma pessoa)."""
+    resumo: str
+    achados: list[AchadoQA]
+    propostas: list[PropostaTeste]
+    limitacoes: str

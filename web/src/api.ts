@@ -46,7 +46,7 @@ export type Saude = {
 
 export type Caso = {
   id: string;
-  tipo: "avaliacao" | "pedido" | "pergunta" | "resumo";
+  tipo: "avaliacao" | "pedido" | "pergunta" | "resumo" | "engenharia";
   referencia: string | null;
   titulo: string;
   status: string;

@@ -99,4 +99,4 @@ régua de "concorda com a heurística" em acurácia de verdade.
 ## Próximos passos
 
 1. Painel de métricas: taxa de recusa por guardrail, sucesso da autocorreção, % para pessoa, custo e p95 por agente.
-2. Um agente de QA que lê esses dados e propõe casos de teste novos (uma pessoa aprova).
+2. Agentes de engenharia que usam essa régua: o de QA já existe ([docs/09](09-agentes-de-engenharia.md)).

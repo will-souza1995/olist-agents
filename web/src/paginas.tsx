@@ -108,7 +108,7 @@ function ListaCasos({ casos, erro, carregando }: { casos: Caso[]; erro?: string 
   );
 }
 
-const FILTROS_TIPO: [string, string][] = [["", "Todos"], ["avaliacao", "Avaliação"], ["pedido", "Pedido"], ["pergunta", "E2 · Pergunta"], ["resumo", "E1 · Resumo"]];
+const FILTROS_TIPO: [string, string][] = [["", "Todos"], ["avaliacao", "Avaliação"], ["pedido", "Pedido"], ["pergunta", "E2 · Pergunta"], ["resumo", "E1 · Resumo"], ["engenharia", "Engenharia · QA"]];
 const SITUACOES: { k: string; rotulo: string; icone: LucideIcon; status: string[] }[] = [
   { k: "", rotulo: "Todos", icone: FolderKanban, status: [] },
   { k: "ok", rotulo: "Resolvidos", icone: CircleCheck, status: ["concluido", "em_andamento"] },
