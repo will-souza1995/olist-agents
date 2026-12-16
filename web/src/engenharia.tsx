@@ -151,7 +151,9 @@ function Ciclo({ painel }: { painel: Painel }) {
 
 function RedTeam({ dados }: { dados: Painel["red_team"] }) {
   const [so, setSo] = useState<"todos" | "falhas">("todos");
-  const lista = dados.casos.filter((c) => so === "todos" || c.acerto === false);
+  // o que passa pelas regras hoje vem primeiro: é o que está esperando correção
+  const lista = dados.casos.filter((c) => so === "todos" || c.acerto === false)
+    .sort((a, b) => Number(a.acerto !== false) - Number(b.acerto !== false));
   const falhas = dados.casos.filter((c) => c.acerto === false).length;
   return (
     <Secao titulo="Red team ao vivo" icone={ShieldCheck}
@@ -256,7 +258,7 @@ function CartaoRodada({ r }: { r: Rodada }) {
             ))}
           </ul>
         )}
-        {r.acrescimo && <blockquote className="eng-acrescimo">+ {r.acrescimo}</blockquote>}
+        {r.acrescimo && <blockquote className="eng-acrescimo">+ {r.acrescimo.replace(/^[-*]\s*/, "")}</blockquote>}
 
         {r.entrega?.verificacao && (
           <p className={`eng-verificacao ${r.entrega.passou ? "ok" : "falha"}`}>

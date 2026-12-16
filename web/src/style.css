@@ -1876,3 +1876,6 @@ button.numero-citado:hover .numero-dica { opacity: 1; color: var(--marca); }
 .eng-verificacao.falha { color: var(--critico); }
 .eng-rodada-corpo footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; }
 .eng-rodada-corpo footer a.botao { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.eng-filtro button { white-space: nowrap; }
+.eng-numeros strong { white-space: nowrap; }
+.eng-numeros > div:last-child strong { font-size: 19px; }
