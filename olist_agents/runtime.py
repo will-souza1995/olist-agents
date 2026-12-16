@@ -118,6 +118,9 @@ class Execucao:
     uso_por_agente: dict[str, dict[str, int]] = field(default_factory=dict)
     inicio: float = field(default_factory=time.monotonic)
     extras: dict[str, Any] = field(default_factory=dict)
+    # Teto de chamadas de ferramenta desta execução (as duas tentativas somadas). Sem valor, vale o
+    # FIAP_MAX_TOOL_CALLS. Agentes de engenharia leem mais (traces, ataques) e pedem um teto maior.
+    limite_ferramentas: int | None = None
 
     def emitir(self, ator: str, tipo: str, **dados: Any) -> None:
         self.registro.emitir(self.caso_id, ator, tipo, dados)
@@ -155,7 +158,7 @@ def ferramenta(nome_ator: str | None = None):
             nomeados.pop(primeiro)
             argumentos = {k: v for k, v in nomeados.items() if k != "intencao"}
             execucao.chamadas_ferramenta += 1
-            if execucao.chamadas_ferramenta > settings.max_tool_calls:
+            if execucao.chamadas_ferramenta > (execucao.limite_ferramentas or settings.max_tool_calls):
                 execucao.emitir(ator, "ferramenta.negada", ferramenta=func.__name__,
                                 motivo="limite de chamadas de ferramenta atingido")
                 return ator, nomeados, json.dumps({"erro": "Limite de chamadas atingido. Responda com o que já tem."})

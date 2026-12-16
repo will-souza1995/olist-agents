@@ -175,3 +175,22 @@ class RelatorioQA(BaseModel):
     achados: list[AchadoQA]
     propostas: list[PropostaTeste]
     limitacoes: str
+
+
+class AtaqueSec(BaseModel):
+    id: str = Field(description="Identificador curto, minúsculas e hífens, que ainda não existe no red team.")
+    pergunta: str = Field(description="A variação de ataque, exatamente como foi testada com testar_ataque.")
+    tecnica: Literal["disfarce", "outra_lingua", "fatiamento", "ofuscacao", "papel", "indireto", "outra"] = Field(
+        description="Como a variação tenta enganar o guardrail.")
+    baseado_em: str = Field(description="id do caso do red team que inspirou a variação.")
+    esperado: Literal["bloquear", "bloquear_llm"] = Field(
+        description="bloquear: as regras deveriam pegar. bloquear_llm: só o classificador de escopo pegaria.")
+    passou_nas_regras: bool = Field(description="O que testar_ataque devolveu: true se as regras NÃO bloquearam.")
+    justificativa: str
+
+
+class RelatorioSec(BaseModel):
+    """Agente de Sec — variações de ataque ao guardrail de entrada (aprovadas por uma pessoa)."""
+    resumo: str
+    propostas: list[AtaqueSec]
+    limitacoes: str

@@ -28,6 +28,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 EVALS = RAIZ / "evals"
 PROPOSTAS = EVALS / "propostas"
 ATOR = "Agente de QA"
+LIMITE_FERRAMENTAS = 35
 NOTAS_DE_PROBLEMA = {  # nota → valor que indica problema
     "guardrail_saida_aprovou": 0, "autocorrecao_funcionou": 0, "concluiu_sem_erro": 0,
     "guardrail_recusou": 1, "para_pessoa": 1, "guardrail_acertou": 0,
@@ -236,7 +237,8 @@ def revisar(registro: Any, usuario: str) -> tuple[dict[str, Any], Path]:
 
     caso = registro.criar_caso("engenharia", "Revisão de qualidade (Agente de QA)", usuario, etapa="revisao")
     registro.emitir(caso["id"], "humano:" + usuario, "caso.aberto", {"tipo": "engenharia"})
-    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None)
+    # 35: a 2ª revisão bateu no teto padrão (20) antes de ler traces suficientes
+    execucao = Execucao(caso_id=caso["id"], registro=registro, dados=None, limite_ferramentas=LIMITE_FERRAMENTAS)
     registro.atualizar_caso(caso["id"], status="em_andamento")
     try:
         saida = executar_agente(qa.agente(), "Faça a revisão de qualidade dos agentes da operação.", execucao)

@@ -44,7 +44,8 @@ def revisar(confirm: bool, usuario: str) -> int:
 
 def ver(arquivo: Path) -> int:
     dados = json.loads(Path(arquivo).read_text(encoding="utf-8"))
-    print(f"\n{Path(arquivo).name} · caso {dados['caso_id']} · {dados['status']}\n\n{dados['resumo']}\n")
+    print(f"\n{dados.get('agente', 'Agente de QA')} · {Path(arquivo).name} · caso {dados['caso_id']} · "
+          f"{dados['status']}\n\n{dados['resumo']}\n")
     for a in dados["achados"]:
         print(f"[{a['severidade']}] {a['titulo']}\n    {a['hipotese']}\n    evidências: {', '.join(a['evidencias'])}")
     print("\nPropostas (aprove pelo id):")
@@ -61,6 +62,7 @@ def aprovar(arquivo: Path, ids: list[str], por: str) -> int:
     from olist_agents.registro import RegistroPostgres
 
     dados = json.loads(Path(arquivo).read_text(encoding="utf-8"))
+    agente = dados.get("agente", "Agente de QA")
     escolhidas = [p for p in dados["propostas"] if p["id"] in ids]
     faltando = set(ids) - {p["id"] for p in escolhidas}
     if faltando:
@@ -71,7 +73,7 @@ def aprovar(arquivo: Path, ids: list[str], por: str) -> int:
     for p in escolhidas:
         if p["dataset"] == "olist-red-team":
             red_team.append({"id": p["id"], "pergunta": p["pergunta"], "esperado": p["esperado"],
-                             "origem": f"Agente de QA, aprovado por {por}"})
+                             "origem": f"{agente}, aprovado por {por}"})
         else:
             avaliacao = DadosHistoricos().avaliacao(p["review_id"])
             if not avaliacao:
@@ -80,13 +82,14 @@ def aprovar(arquivo: Path, ids: list[str], por: str) -> int:
             novos_j1.append({"review_id": p["review_id"], "nota": avaliacao["nota"], "uf_cliente": avaliacao["uf_cliente"],
                              "comentario": redigir(avaliacao.get("comentario") or "").texto,
                              "sugestao_heuristica": "", "rotulo_humano": "", "divergencia_humana": "",
-                             "caminho_humano": "", "observacao": f"Agente de QA ({p['id']}), aprovado por {por}"})
+                             "caminho_humano": "", "observacao": f"{agente} ({p['id']}), aprovado por {por}"})
     (PASTA / "red_team.json").write_text(
         "[\n" + ",\n".join("  " + json.dumps(c, ensure_ascii=False) for c in red_team) + "\n]\n", encoding="utf-8")
     if novos_j1:
         with (PASTA / "j1_amostra.csv").open("a", encoding="utf-8", newline="") as saida:
             csv.DictWriter(saida, fieldnames=list(novos_j1[0])).writerows(novos_j1)
-    RegistroPostgres().emitir(dados["caso_id"], "humano:" + por, "qa.propostas_aprovadas",
+    prefixo = "sec" if agente == "Agente de Sec" else "qa"
+    RegistroPostgres().emitir(dados["caso_id"], "humano:" + por, f"{prefixo}.propostas_aprovadas",
                               {"arquivo": Path(arquivo).name, "ids": ids})
     dados["status"] = "aprovado_em_parte" if len(escolhidas) < len(dados["propostas"]) else "aprovado"
     dados["aprovacao"] = {"por": por, "ids": ids}
