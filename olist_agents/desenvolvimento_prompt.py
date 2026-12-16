@@ -41,7 +41,11 @@ def linha_de_base() -> dict[str, Any]:
 
 
 def amostra(base: dict[str, Any]) -> list[str]:
-    """Todas as avaliações que tiveram recusa e algumas sem recusa (ordem fixa, para repetir a comparação)."""
+    """Todas as avaliações que tiveram recusa e algumas sem recusa (ordem fixa, para repetir a comparação).
+
+    Se a linha de base já traz a lista ("amostra"), ela vale: a comparação fica sempre nas mesmas avaliações."""
+    if base.get("amostra"):
+        return list(base["amostra"])
     itens = base["itens"]
     com = sorted(r for r, i in itens.items() if i["recusas_guardrail"])
     sem = sorted(r for r, i in itens.items() if not i["recusas_guardrail"])[:SEM_RECUSA_NA_AMOSTRA]
@@ -246,3 +250,24 @@ def corrigir_prompt(registro: Any, usuario: str, enviar: bool = False) -> tuple[
     registro.atualizar_caso(caso["id"], status="concluido" if entrega.get("passou") else "aguardando_humano",
                             etapa=etapa, resultado={"saida": proposta, "entrega": entrega})
     return {**proposta, "entrega": entrega}, arquivo
+
+
+def medir_arquivo(arquivo: Path, registro: Any, usuario: str, enviar: bool) -> dict[str, Any]:
+    """Mede de novo uma proposta de prompt já salva, sem chamar o agente (ex.: depois de refazer a linha de base)."""
+    from .agentes.base import versao_prompt
+    from .agentes.jornada import agente_j1
+
+    dados = json.loads(Path(arquivo).read_text(encoding="utf-8"))
+    base = linha_de_base()
+    if versao_prompt(agente_j1()) != base["prompt_versao"]:
+        raise ParametroInvalido("a linha de base não é do prompt atual da main: refaça-a antes de medir")
+    editar((RAIZ / PROMPT_J1).read_text(encoding="utf-8"), dados["trecho_antigo"], dados["trecho_novo"])
+    entrega = medir_e_entregar(dados, amostra(base), enviar)
+    dados.setdefault("remedicoes", []).append({"por": usuario, "em": datetime.now().isoformat(timespec="seconds"),
+                                               "linha_de_base": base["rodada"], **entrega})
+    dados["entrega"] = entrega
+    Path(arquivo).write_text(json.dumps(dados, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    registro.emitir(dados["caso_id"], "humano:" + usuario, "dev.remedicao",
+                    {"arquivo": Path(arquivo).name, "passou": entrega.get("passou"),
+                     "verificacao": entrega.get("verificacao"), "link_pr": entrega.get("link_pr")})
+    return entrega

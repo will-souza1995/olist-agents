@@ -6,6 +6,7 @@
     python evals/dev.py entregar evals/propostas/<arquivo> --enviar   # reaproveita uma proposta salva (sem custo)
     python evals/dev.py prompt                        # modo prompt: reforça o J1 contra recusas do guardrail
     python evals/dev.py prompt --confirm --enviar     # ~US$ 0,12: mede o J1 novo em 20 avaliações antes do PR
+    python evals/dev.py prompt evals/propostas/<arquivo> --confirm --enviar   # mede de novo, sem chamar o agente
 
 A mudança nunca vai para a main: ela é aplicada num git worktree temporário, passa por todos os testes
 e pelo red team só regras, e vira um branch. O link do PR sai no fim; o merge é de uma pessoa.
@@ -98,6 +99,13 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.modo == "prompt":
+            if args.arquivo:  # mede de novo uma proposta salva, sem chamar o agente
+                if not args.confirm:
+                    print("Medir de novo roda o J1 nas avaliações da amostra (~US$ 0,10). Use --confirm.")
+                    return 1
+                from olist_agents.desenvolvimento_prompt import medir_arquivo
+                from olist_agents.registro import RegistroPostgres
+                return _mostrar_entrega(medir_arquivo(Path(args.arquivo), RegistroPostgres(), args.por, args.enviar))
             return prompt(args.confirm, args.enviar, args.por)
         if args.modo == "entregar":
             if not args.arquivo:

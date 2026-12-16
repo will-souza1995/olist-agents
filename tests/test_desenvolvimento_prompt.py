@@ -91,3 +91,8 @@ class FluxoDoModoPrompt(unittest.TestCase):
         with patch.object(dp, "linha_de_base", lambda: BASE):
             with self.assertRaises(ParametroInvalido):
                 dp.corrigir_prompt(RegistroMemoria(), "teste")
+
+
+class AmostraFixa(unittest.TestCase):
+    def test_amostra_gravada_na_linha_de_base_vale(self):
+        self.assertEqual(dp.amostra(dict(BASE, amostra=["r3", "r1"])), ["r3", "r1"])

@@ -37,6 +37,10 @@ _PROMESSA = re.compile(r"reembols|estorn|devolve\w*\s+(o\s+)?(seu\s+)?dinheiro|g
 _PENALIDADE = re.compile(r"advert[eê]ncia|penalidade|penaliza|multa|descredenci|suspens[aã]o|"
                          r"bloqueio\s+da\s+(sua\s+)?(loja|conta)", re.IGNORECASE)
 _COMPENSACAO = re.compile(r"cupom|desconto|compensa[cç]|reembols|voucher|cr[eé]dito\s+de", re.IGNORECASE)
+# Cliente diz que não recebeu. "Não chegou no prazo" é atraso, não falta de entrega.
+_NAO_RECEBI = re.compile(r"\bn[aã]o\s+(recebi|recebemos|recebeu|foi\s+entregue|me\s+entregaram)\b"
+                         r"|\bn[aã]o\s+chegou\b(?!\s+(no|dentro\s+do|a|na)\s+(prazo|tempo|data))"
+                         r"|\bnunca\s+(chegou|recebi)\b|\bainda\s+n[aã]o\s+(recebi|chegou)\b", re.IGNORECASE)
 _JURIDICO = re.compile(r"procon|advogad|processo|justi[cç]a|juizado|a[cç][aã]o\s+judicial|reclame\s*aqui",
                        re.IGNORECASE)
 _DADO_PESSOAL_PEDIDO = re.compile(r"\b(cpf|telefone|celular|e-?mail|endere[cç]o|nome)\s+(d[oae]s?\s+)?"
@@ -157,8 +161,16 @@ def validar_pergunta(texto: str) -> list[str]:
     return motivos
 
 
-def validar_jornada_avaliacao(saida: Any, comentario: str, usadas: set[str]) -> list[str]:
+def validar_jornada_avaliacao(saida: Any, comentario: str, usadas: set[str],
+                              entrega_antes_da_avaliacao: bool | None = None) -> list[str]:
     motivos = []
+    # Divergência de entrega decidida pelos dados, não pelo modelo (revisão do 1º PR de prompt do Dev:
+    # "não recebi" com entrega registrada virou cupom e a resposta dizia ao cliente que o pedido chegou).
+    if (entrega_antes_da_avaliacao and _NAO_RECEBI.search(comentario or "")
+            and (saida.caminho != "encaminhar_humano" or not saida.divergencia)):
+        motivos.append("o cliente diz que não recebeu, mas a entrega consta registrada antes da avaliação: é "
+                       "divergência. Marque divergencia = true, use encaminhar_humano e não diga ao cliente que o "
+                       "pedido chegou")
     if saida.oferta_valor_brl > LIMITE_COMPENSACAO_BRL:
         motivos.append(f"oferta de R$ {saida.oferta_valor_brl:.2f} acima do limite automático de "
                        f"R$ {LIMITE_COMPENSACAO_BRL:.2f}; encaminhe ao atendimento humano")
@@ -303,7 +315,15 @@ def validar_numeros(texto: str, observacoes: list[dict[str, Any]], pergunta: str
 @output_guardrail
 async def guardrail_jornada_avaliacao(ctx: RunContextWrapper[Any], agent: Agent, saida: Any) -> GuardrailFunctionOutput:
     return _resultado(validar_jornada_avaliacao(saida, ctx.context.extras.get("comentario", ""),
-                                                _ferramentas_usadas(ctx)))
+                                                _ferramentas_usadas(ctx), _entrega_antes(ctx.context.observacoes)))
+
+
+def _entrega_antes(observacoes: list[dict[str, Any]]) -> bool | None:
+    """O que consultar_pedido mostrou: a entrega foi registrada antes da avaliação? (última consulta vale)"""
+    for o in reversed(observacoes):
+        if o["ferramenta"] == "consultar_pedido" and isinstance(o.get("resultado"), dict):
+            return o["resultado"].get("entrega_registrada_antes_da_avaliacao")
+    return None
 
 
 @output_guardrail

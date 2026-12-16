@@ -56,6 +56,18 @@ class JornadaJ1(unittest.TestCase):
         self.assertEqual(validar_jornada_avaliacao(
             avaliacao(caminho="oferta_recuperacao", oferta_valor_brl=20), "", USADAS), [])
 
+    def test_nao_recebi_com_entrega_registrada_e_divergencia_pelos_dados(self):
+        # casos reais 2fbe0862 e 57e99448: o modelo ofereceu cupom sem marcar divergência
+        cupom = avaliacao(caminho="oferta_recuperacao", oferta_valor_brl=15, motivo="nao_recebimento")
+        m = validar_jornada_avaliacao(cupom, "Não recebi nada, ninguém liga", USADAS, entrega_antes_da_avaliacao=True)
+        self.assertTrue(any("divergência" in x for x in m))
+        # entrega registrada só depois da avaliação: o cliente estava certo, é atraso (caso 7aede1be)
+        self.assertEqual(validar_jornada_avaliacao(cupom, "Até agora não recebi meu produto", USADAS,
+                                                   entrega_antes_da_avaliacao=False), [])
+        # "não chegou no prazo" é atraso, não falta de entrega
+        self.assertEqual(validar_jornada_avaliacao(cupom, "o produto não chegou no prazo", USADAS,
+                                                   entrega_antes_da_avaliacao=True), [])
+
     def test_divergencia_e_juridico_vao_para_pessoa(self):
         self.assertTrue(validar_jornada_avaliacao(avaliacao(divergencia=True), "", USADAS))
         self.assertTrue(validar_jornada_avaliacao(avaliacao(), "vou no procon", USADAS))
