@@ -21,6 +21,8 @@ class LeitorFalso:
         return [
             {"name": "guardrail_saida_aprovou", "value": 0, "environment": "local", "subject": {"kind": "trace", "id": TRACE}},
             {"name": "guardrail_saida_aprovou", "value": 1, "environment": "local", "subject": {"kind": "trace", "id": OUTRO}},
+            {"name": "para_pessoa", "value": 1, "environment": "sdk-experiment",
+             "subject": {"kind": "observation", "id": "obs1", "traceId": TRACE}},
             {"name": "custo_usd", "value": 0.007, "environment": "sdk-experiment", "subject": {"kind": "trace", "id": OUTRO}},
         ]
 
@@ -76,7 +78,10 @@ class AgenteDeQA(unittest.TestCase):
         self.assertNotIn("ana@x.com", str(leitura["dados"]))
         problemas = next(e for e in eventos if e["tipo"] == "ferramenta.resultado"
                          and e["dados"]["ferramenta"] == "execucoes_com_problema")
-        self.assertEqual(problemas["dados"]["resultado"]["total_com_problema"], 1)
+        # notas de trace e de observação (experimentos) caem no mesmo trace
+        resultado = problemas["dados"]["resultado"]
+        self.assertEqual(resultado["total_com_problema"], 1)
+        self.assertEqual(resultado["traces"][0]["problemas"], ["guardrail_saida_aprovou", "para_pessoa"])
 
     def test_evidencia_inventada_e_recusada_e_o_agente_se_corrige(self):
         roteiro(*_passos(relatorio(evidencia=OUTRO)), [responder(relatorio())])

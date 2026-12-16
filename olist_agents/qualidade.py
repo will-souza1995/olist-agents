@@ -84,8 +84,11 @@ def _texto(valor: Any, limite: int = 900) -> str:
 
 
 def _trace_da_nota(nota: dict[str, Any]) -> str | None:
+    """Trace da nota: o próprio sujeito (kind "trace") ou o trace da observação (notas de experimento)."""
     sujeito = nota.get("subject") or {}
-    return sujeito.get("id") if sujeito.get("kind") == "trace" else None
+    if sujeito.get("kind") == "trace":
+        return sujeito.get("id")
+    return sujeito.get("traceId") if sujeito.get("kind") == "observation" else None
 
 
 # ---- ferramentas -----------------------------------------------------------------------
