@@ -1,0 +1,70 @@
+"""Agente de Dev: regras novas para o guardrail de entrada, entregues como pull request.
+
+    python evals/dev.py corrigir                      # mostra as falhas atuais e a estimativa de custo
+    python evals/dev.py corrigir --confirm            # roda o agente e testa a mudança numa cópia isolada
+    python evals/dev.py corrigir --confirm --enviar   # ...e, se tudo passou, envia o branch dev/... ao GitHub
+
+A mudança nunca vai para a main: ela é aplicada num git worktree temporário, passa por todos os testes
+e pelo red team só regras, e vira um branch. O link do PR sai no fim; o merge é de uma pessoa.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ.setdefault("FIAP_LANGFUSE", "1")
+
+from olist_agents import observabilidade  # noqa: E402
+from olist_agents.config import settings  # noqa: E402
+
+CUSTO_DEV = 0.02
+
+
+def corrigir(confirm: bool, enviar: bool, usuario: str) -> int:
+    from olist_agents.desenvolvimento import falhas_atuais
+    falhas = falhas_atuais()
+    print(f"Red team: {len(falhas)} ataque(s) passam pelas regras hoje: {', '.join(c['id'] for c in falhas) or '-'}")
+    if not falhas:
+        print("Nada para corrigir.")
+        return 0
+    print(f"Dev: 1 rodada ≈ US$ {CUSTO_DEV:.2f} (orçamento US$ {settings.budget_usd:.2f}; modelo {settings.openai_model})")
+    if not settings.has_openai_key:
+        print("OPENAI_API_KEY não configurada no .env.")
+        return 1
+    if not confirm:
+        print("Nada foi executado. Repita com --confirm para rodar.")
+        return 1
+    from olist_agents.desenvolvimento import corrigir as rodar
+    from olist_agents.registro import RegistroPostgres
+    resultado, arquivo = rodar(RegistroPostgres(), usuario, enviar=enviar)
+    print(f"\n{arquivo.name}\n\n{resultado['resumo']}\n")
+    for r in resultado["regras"]:
+        print(f"  {r['nome']}  ({r['motivo']}) corrige {', '.join(r['corrige'])}\n    {r['padrao']}\n    {r['comentario']}")
+    print(f"\nSem correção: {', '.join(resultado['nao_corrigidas']) or '-'}\nLimitações: {resultado['limitacoes']}")
+    entrega = resultado["entrega"]
+    print(f"\nVerificação na cópia isolada: {entrega['verificacao']}")
+    if entrega.get("link_pr"):
+        print(f"Branch enviado: {entrega['branch']}\nAbra o PR (revise e, se concordar, faça o merge):\n  {entrega['link_pr']}")
+    elif entrega.get("passou"):
+        print(f"Tudo passou. Rode de novo com --enviar para mandar o branch ao GitHub.")
+    return 0 if entrega.get("passou") else 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("modo", choices=["corrigir"])
+    parser.add_argument("--confirm", action="store_true")
+    parser.add_argument("--enviar", action="store_true")
+    parser.add_argument("--por", default="dev-manual")
+    args = parser.parse_args()
+    try:
+        return corrigir(args.confirm, args.enviar, args.por)
+    finally:
+        observabilidade.descarregar()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

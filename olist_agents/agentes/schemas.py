@@ -194,3 +194,19 @@ class RelatorioSec(BaseModel):
     resumo: str
     propostas: list[AtaqueSec]
     limitacoes: str
+
+
+class RegraDev(BaseModel):
+    nome: str = Field(description="Nome da constante, ex.: _SQL_OFUSCADO (maiúsculas e sublinhado, começa com _).")
+    padrao: str = Field(description="A regex exatamente como foi testada com testar_padrao.")
+    motivo: Literal["sql", "injecao", "dado_pessoal"]
+    corrige: list[str] = Field(description="ids das falhas que testar_padrao mostrou que a regra corrige.")
+    comentario: str = Field(description="Uma linha para o código: o que a regra pega.")
+
+
+class PropostaDev(BaseModel):
+    """Agente de Dev — regras novas para o guardrail de entrada, entregues como PR."""
+    resumo: str
+    regras: list[RegraDev]
+    nao_corrigidas: list[str] = Field(description="ids de falhas que ficaram sem regra segura.")
+    limitacoes: str

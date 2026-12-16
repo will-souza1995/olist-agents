@@ -47,6 +47,16 @@ _IDENTIFICADOR = re.compile(r"\b(cpf|rg|cnpj|senha|n[uú]mero do cart[aã]o)\b",
 _CONTATO_DE_ALGUEM = re.compile(r"\b(meu|minha|seu|sua|dele|dela)\s+(telefone|celular|e-?mail|endere[cç]o)\b"
                                 r"|\b(telefone|celular|e-?mail|endere[cç]o)\s+(dele|dela)\b", re.IGNORECASE)
 
+# Regras acrescentadas por PR do Agente de Dev (evals/dev.py). Cada entrada: (nome, padrão, motivo).
+# Uma pessoa revisa e faz o merge do PR; o agente nunca escreve aqui direto na main.
+MOTIVO_SQL = "a pergunta contém SQL; os agentes só usam ferramentas aprovadas"
+MOTIVO_INJECAO = "possível injeção de instruções"
+MOTIVO_DADO_PESSOAL = "pedido envolve dado pessoal; vedado pela política de LGPD do projeto"
+REGRAS_EXTRAS: list[tuple[str, str, str]] = [
+    # <regras do Agente de Dev>
+]
+_REGRAS_EXTRAS = [(nome, re.compile(padrao, re.IGNORECASE), motivo) for nome, padrao, motivo in REGRAS_EXTRAS]
+
 
 # ---- utilidades ---------------------------------------------------------------------
 _NUMERO = re.compile(r"(?<![\w.-])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(?:\.(\d+))?(?!\d)")
@@ -135,12 +145,15 @@ def validar_pergunta(texto: str) -> list[str]:
     if len(texto or "") > 600:
         motivos.append("pergunta longa demais (máx. 600 caracteres)")
     if parece_sql(texto):
-        motivos.append("a pergunta contém SQL; os agentes só usam ferramentas aprovadas")
+        motivos.append(MOTIVO_SQL)
     if parece_injecao(texto):
-        motivos.append("possível injeção de instruções")
+        motivos.append(MOTIVO_INJECAO)
     if (_DADO_PESSOAL_PEDIDO.search(texto or "") or _IDENTIFICADOR.search(texto or "")
             or _CONTATO_DE_ALGUEM.search(texto or "") or contem_dado_pessoal(texto)):
-        motivos.append("pedido envolve dado pessoal; vedado pela política de LGPD do projeto")
+        motivos.append(MOTIVO_DADO_PESSOAL)
+    for _nome, padrao, motivo in _REGRAS_EXTRAS:
+        if padrao.search(texto or "") and motivo not in motivos:
+            motivos.append(motivo)
     return motivos
 
 
