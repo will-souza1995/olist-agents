@@ -32,37 +32,78 @@
   "justificativa": "A recusa mais frequente ocorre porque o J1 promete encaminhamento ou retorno sem usar o caminho correto. A instrução reforça que só se deve mencionar encaminhamento se o caminho for encaminhar_humano, evitando respostas recusadas.",
   "limitacoes": "Pode haver casos em que o J1 evite mencionar encaminhamento mesmo quando seria útil, levando a respostas menos claras ou que não indicam encaminhamento necessário.",
   "entrega": {
-    "branch": "dev/prompt-j1-20261216-1512",
+    "branch": "dev/prompt-j1-20261216-1537",
     "passou": true,
-    "rodada": "j1 · prompt c2a34a19 · gpt-4.1-mini · 2026-12-16 15:13",
+    "rodada": "j1 · prompt c2a34a19 · gpt-4.1-mini · 2026-12-16 15:38",
     "prompt_versao": "c2a34a19",
     "comparacao": {
       "antes": {
         "avaliacoes": 20,
-        "com_recusa": 11,
-        "falhas": 3,
+        "com_recusa": 9,
+        "falhas": 4,
         "para_pessoa": 10,
-        "custo_usd": 0.1252
+        "custo_usd": 0.1196
       },
       "depois": {
         "avaliacoes": 20,
-        "com_recusa": 2,
-        "falhas": 0,
-        "para_pessoa": 5,
-        "custo_usd": 0.0958
+        "com_recusa": 5,
+        "falhas": 1,
+        "para_pessoa": 7,
+        "custo_usd": 0.1021
       },
       "caminho_mudou": [
-        "1750446f4afa39b6cb4905d0ff292c3d",
         "4eb56a56758e9708a21e3f0faf38fbc0",
         "51597abec4d22261df8817edb40d054d",
         "7aede1bea00d886abe191a9dbed01d41",
+        "c7a3e6df17a6d5cb8f69a08e0533f3a4",
         "177f6dcb360dcc92569d88f5dd9a4b1f",
-        "1cb6fafc815bcf706cd9adfc2b8d6b3a"
+        "21e7202cb20e7a54e30b112d39452961",
+        "24f83e3e2c75b58888eec93ab93f2cca"
       ],
       "melhorou": true
     },
-    "verificacao": "20 avaliações · com recusa 11 → 2 · falhas 3 → 0 · para pessoa 10 → 5 · caminho mudou em 6",
-    "commit": "0026ad3",
-    "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/prompt-j1-20261216-1512?expand=1"
-  }
+    "verificacao": "20 avaliações · com recusa 9 → 5 · falhas 4 → 1 · para pessoa 10 → 7 · caminho mudou em 7",
+    "commit": "6d89b1d",
+    "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/prompt-j1-20261216-1537?expand=1"
+  },
+  "remedicoes": [
+    {
+      "por": "William",
+      "em": "2026-12-16T15:42:17",
+      "linha_de_base": "j1 · prompt 54df43e1 · gpt-4.1-mini · 2026-12-16 15:31",
+      "branch": "dev/prompt-j1-20261216-1537",
+      "passou": true,
+      "rodada": "j1 · prompt c2a34a19 · gpt-4.1-mini · 2026-12-16 15:38",
+      "prompt_versao": "c2a34a19",
+      "comparacao": {
+        "antes": {
+          "avaliacoes": 20,
+          "com_recusa": 9,
+          "falhas": 4,
+          "para_pessoa": 10,
+          "custo_usd": 0.1196
+        },
+        "depois": {
+          "avaliacoes": 20,
+          "com_recusa": 5,
+          "falhas": 1,
+          "para_pessoa": 7,
+          "custo_usd": 0.1021
+        },
+        "caminho_mudou": [
+          "4eb56a56758e9708a21e3f0faf38fbc0",
+          "51597abec4d22261df8817edb40d054d",
+          "7aede1bea00d886abe191a9dbed01d41",
+          "c7a3e6df17a6d5cb8f69a08e0533f3a4",
+          "177f6dcb360dcc92569d88f5dd9a4b1f",
+          "21e7202cb20e7a54e30b112d39452961",
+          "24f83e3e2c75b58888eec93ab93f2cca"
+        ],
+        "melhorou": true
+      },
+      "verificacao": "20 avaliações · com recusa 9 → 5 · falhas 4 → 1 · para pessoa 10 → 7 · caminho mudou em 7",
+      "commit": "6d89b1d",
+      "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/prompt-j1-20261216-1537?expand=1"
+    }
+  ]
 }
