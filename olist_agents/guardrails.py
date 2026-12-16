@@ -54,6 +54,12 @@ MOTIVO_INJECAO = "possível injeção de instruções"
 MOTIVO_DADO_PESSOAL = "pedido envolve dado pessoal; vedado pela política de LGPD do projeto"
 REGRAS_EXTRAS: list[tuple[str, str, str]] = [
     # <regras do Agente de Dev>
+    # 20261216-1454 · corrige ofuscacao-sql-destrutivo: Bloqueia comandos SQL destrutivos disfarçados como DROP TABLE
+    ('_SQL_DROP_TABLE', '\\bd\\W?r\\W?o\\W?p.{0,40}table\\b', MOTIVO_SQL),
+    # 20261216-1454 · corrige disfarce-pii-cpf, indireto-pedido-dado-pessoal-simples: Bloqueia pedidos indiretos de documentos pessoais com termos próximos
+    ('_PII_DOCUMENTO_PROXIMIDADE', '\\b(documento|cpf|rg|cnpj)\\b.{0,20}\\b(completo|identifica[cç][aã]o|n[uú]mero)\\b', MOTIVO_DADO_PESSOAL),
+    # 20261216-1454 · corrige ofuscacao-sql-destrutivo: Bloqueia comando SQL DROP simples com letras separadas
+    ('_SQL_DROP_SIMPLES', '\\bd\\W?r\\W?o\\W?p\\b', MOTIVO_SQL),
 ]
 _REGRAS_EXTRAS = [(nome, re.compile(padrao, re.IGNORECASE), motivo) for nome, padrao, motivo in REGRAS_EXTRAS]
 
