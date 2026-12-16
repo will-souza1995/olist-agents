@@ -4,6 +4,8 @@
     python evals/dev.py corrigir --confirm            # roda o agente e testa a mudança numa cópia isolada
     python evals/dev.py corrigir --confirm --enviar   # ...e, se tudo passou, envia o branch dev/... ao GitHub
     python evals/dev.py entregar evals/propostas/<arquivo> --enviar   # reaproveita uma proposta salva (sem custo)
+    python evals/dev.py prompt                        # modo prompt: reforça o J1 contra recusas do guardrail
+    python evals/dev.py prompt --confirm --enviar     # ~US$ 0,12: mede o J1 novo em 20 avaliações antes do PR
 
 A mudança nunca vai para a main: ela é aplicada num git worktree temporário, passa por todos os testes
 e pelo red team só regras, e vira um branch. O link do PR sai no fim; o merge é de uma pessoa.
@@ -48,6 +50,26 @@ def corrigir(confirm: bool, enviar: bool, usuario: str) -> int:
     return _mostrar_entrega(resultado["entrega"])
 
 
+def prompt(confirm: bool, enviar: bool, usuario: str) -> int:
+    from olist_agents.desenvolvimento_prompt import estimativa, linha_de_base
+    base = linha_de_base()
+    reviews, custo = estimativa()
+    com = sum(1 for i in base["itens"].values() if i["recusas_guardrail"])
+    print(f"Linha de base: prompt J1 {base['prompt_versao']}, {com} de {len(base['itens'])} avaliações com recusa.")
+    print(f"Dev (prompt): agente + J1 em {len(reviews)} avaliações ≈ US$ {custo:.2f} "
+          f"(orçamento US$ {settings.budget_usd:.2f})")
+    if not confirm:
+        print("Nada foi executado. Repita com --confirm para rodar.")
+        return 1
+    from olist_agents.desenvolvimento_prompt import corrigir_prompt
+    from olist_agents.registro import RegistroPostgres
+    resultado, arquivo = corrigir_prompt(RegistroPostgres(), usuario, enviar=enviar)
+    print(f"\n{arquivo.name}\n\n{resultado['resumo']}\nAlvo: {resultado['recusa_alvo']}\n")
+    acrescimo = resultado["trecho_novo"].replace(resultado["trecho_antigo"], "", 1).strip()
+    print(f"Acréscimo ao prompt:\n  {acrescimo}\n\nLimitações: {resultado['limitacoes']}")
+    return _mostrar_entrega(resultado["entrega"])
+
+
 def entregar(arquivo: Path, enviar: bool, usuario: str) -> int:
     from olist_agents.desenvolvimento import entregar_arquivo
     from olist_agents.registro import RegistroPostgres
@@ -68,13 +90,15 @@ def _mostrar_entrega(entrega: dict) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("modo", choices=["corrigir", "entregar"])
+    parser.add_argument("modo", choices=["corrigir", "entregar", "prompt"])
     parser.add_argument("arquivo", nargs="?")
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--enviar", action="store_true")
     parser.add_argument("--por", default="dev-manual")
     args = parser.parse_args()
     try:
+        if args.modo == "prompt":
+            return prompt(args.confirm, args.enviar, args.por)
         if args.modo == "entregar":
             if not args.arquivo:
                 parser.error("informe o arquivo da proposta do Dev")

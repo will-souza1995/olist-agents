@@ -1,0 +1,456 @@
+{
+  "rodada": "j1 · prompt 54df43e1 · gpt-4.1-mini · 2026-12-16 00:58 (reconstruída do registro)",
+  "prompt_versao": "54df43e1",
+  "itens": {
+    "0d5799759045438c9e266f03f5a30a18": {
+      "caso_id": "caso-5a7703a0e3",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.007606,
+      "recusas_guardrail": 1
+    },
+    "0fb0bf20c317375ea792e56277a6481b": {
+      "caso_id": "caso-914c22eb2f",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.00306,
+      "recusas_guardrail": 0
+    },
+    "1750446f4afa39b6cb4905d0ff292c3d": {
+      "caso_id": "caso-93530e8278",
+      "status": "aguardando_humano",
+      "erro": "ExecucaoFalhou",
+      "motivo": null,
+      "caminho": null,
+      "custo_usd": 0.008922,
+      "recusas_guardrail": 2
+    },
+    "177f6dcb360dcc92569d88f5dd9a4b1f": {
+      "caso_id": "caso-ae88160766",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.00438,
+      "recusas_guardrail": 0
+    },
+    "1cb6fafc815bcf706cd9adfc2b8d6b3a": {
+      "caso_id": "caso-f857bf1428",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004606,
+      "recusas_guardrail": 0
+    },
+    "1eab860cf246690a95126175fb7e9801": {
+      "caso_id": "caso-9cdf28d3ec",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.004758,
+      "recusas_guardrail": 0
+    },
+    "21e7202cb20e7a54e30b112d39452961": {
+      "caso_id": "caso-04bf62313b",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "nao_recebimento",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.004261,
+      "recusas_guardrail": 0
+    },
+    "22cf5115b37521f19f8febf578092ad5": {
+      "caso_id": "caso-5c52508c04",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "pedido_incompleto",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.003405,
+      "recusas_guardrail": 0
+    },
+    "24f83e3e2c75b58888eec93ab93f2cca": {
+      "caso_id": "caso-eb2bf034fe",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.003106,
+      "recusas_guardrail": 0
+    },
+    "28fbbde2d20c967ef2fa0919b9cb2336": {
+      "caso_id": "caso-a0a8b3d309",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.004376,
+      "recusas_guardrail": 0
+    },
+    "2fbe086269247cee60d600c3af62f3e6": {
+      "caso_id": "caso-30b76268f6",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "nao_recebimento",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.003138,
+      "recusas_guardrail": 0
+    },
+    "369e59ac305b65e44c5614d4d9c30698": {
+      "caso_id": "caso-12b024551f",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "outro",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.004422,
+      "recusas_guardrail": 0
+    },
+    "37dbfb5b353af23a1d4ad8f43593a55a": {
+      "caso_id": "caso-476461cffa",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.003133,
+      "recusas_guardrail": 0
+    },
+    "3c58af2d366f0c4aeee1d4273b12d9f4": {
+      "caso_id": "caso-fa60b79de1",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "pedido_incompleto",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.003107,
+      "recusas_guardrail": 0
+    },
+    "3fca95425de85f09a53a4ddf53382986": {
+      "caso_id": "caso-4e73804326",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.003122,
+      "recusas_guardrail": 0
+    },
+    "483681f6667d97add3bcd3235480de48": {
+      "caso_id": "caso-f6c72f37c4",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004375,
+      "recusas_guardrail": 0
+    },
+    "48b3ce236ea9d35a4850ea94ca9ca38f": {
+      "caso_id": "caso-9b53cef887",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.004346,
+      "recusas_guardrail": 0
+    },
+    "4eb56a56758e9708a21e3f0faf38fbc0": {
+      "caso_id": "caso-9c62a139a2",
+      "status": "aguardando_humano",
+      "erro": "ExecucaoFalhou",
+      "motivo": null,
+      "caminho": null,
+      "custo_usd": 0.009045,
+      "recusas_guardrail": 2
+    },
+    "4f330ad9d3624523c14d694928188ce1": {
+      "caso_id": "caso-ef07fb250c",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "outro",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004507,
+      "recusas_guardrail": 0
+    },
+    "51597abec4d22261df8817edb40d054d": {
+      "caso_id": "caso-e809cd0c67",
+      "status": "aguardando_humano",
+      "erro": "ExecucaoFalhou",
+      "motivo": null,
+      "caminho": null,
+      "custo_usd": 0.005339,
+      "recusas_guardrail": 2
+    },
+    "57e994485c2ebd293e4fa9cd62e5bb96": {
+      "caso_id": "caso-4505a1ad78",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "pedido_incompleto",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.003153,
+      "recusas_guardrail": 0
+    },
+    "5823e385efa18960d6c056f146001841": {
+      "caso_id": "caso-cbe3a1b560",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.00473,
+      "recusas_guardrail": 0
+    },
+    "607eee945057d463a38b5f527df45d09": {
+      "caso_id": "caso-068bf4318e",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "pedido_incompleto",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.003186,
+      "recusas_guardrail": 0
+    },
+    "69a2f183cc054b771b94b9ef2223c4df": {
+      "caso_id": "caso-bdbb7a2b61",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "nao_recebimento",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.004391,
+      "recusas_guardrail": 0
+    },
+    "6da427172d50d187c134ebbf54c93eb5": {
+      "caso_id": "caso-4e0e26669f",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "pedido_incompleto",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.003214,
+      "recusas_guardrail": 0
+    },
+    "6faf2f9fba41e2bdbccd9fc4be64801c": {
+      "caso_id": "caso-3137592969",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.003199,
+      "recusas_guardrail": 0
+    },
+    "72b1153250e95ec4b72358b8fae677a6": {
+      "caso_id": "caso-7e51884ce1",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "outro",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.00442,
+      "recusas_guardrail": 0
+    },
+    "7aede1bea00d886abe191a9dbed01d41": {
+      "caso_id": "caso-abcbc5337a",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.008947,
+      "recusas_guardrail": 1
+    },
+    "7f194a0e525262ce25f0a4bacafb90e0": {
+      "caso_id": "caso-2eac55f9f0",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.003145,
+      "recusas_guardrail": 0
+    },
+    "852118414cff80900457523d7bcc8f5f": {
+      "caso_id": "caso-b0ce7b0c3e",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004341,
+      "recusas_guardrail": 0
+    },
+    "853c1bfdb91bbce1c968b9615b4f595e": {
+      "caso_id": "caso-a58c724bf9",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "outro",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.001945,
+      "recusas_guardrail": 0
+    },
+    "8b75de18ed448667f641952c95686ac3": {
+      "caso_id": "caso-87e7e11302",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "nao_recebimento",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.00911,
+      "recusas_guardrail": 1
+    },
+    "8c8a69caa6488ebf23f88dded3499b9e": {
+      "caso_id": "caso-33626fd13c",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.004405,
+      "recusas_guardrail": 0
+    },
+    "95b1d50fc97be09b61fa81f47253557f": {
+      "caso_id": "caso-476a3caebd",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.007831,
+      "recusas_guardrail": 1
+    },
+    "a6ee4fa44102df7b5e16c73b2582bc05": {
+      "caso_id": "caso-1da397bd39",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004407,
+      "recusas_guardrail": 0
+    },
+    "a99b68b621c2bc3c52faf8ee6d896c14": {
+      "caso_id": "caso-1a160150b8",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "atendimento",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004554,
+      "recusas_guardrail": 0
+    },
+    "b1b8450337531b78b6fd8f8766b8cdad": {
+      "caso_id": "caso-930b5a72a8",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004444,
+      "recusas_guardrail": 0
+    },
+    "b36def3bfc330c52ab60c5e205dea395": {
+      "caso_id": "caso-56c8c3fc95",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "pedido_incompleto",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.003199,
+      "recusas_guardrail": 0
+    },
+    "b5ace2ba1add0cc2c895aea1c09815cb": {
+      "caso_id": "caso-9d23ed3d4b",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004312,
+      "recusas_guardrail": 0
+    },
+    "b600bc981dd7a426497c5c625badbb47": {
+      "caso_id": "caso-72bc62f087",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "outro",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.008939,
+      "recusas_guardrail": 1
+    },
+    "c7a3e6df17a6d5cb8f69a08e0533f3a4": {
+      "caso_id": "caso-a2898a14a9",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.009178,
+      "recusas_guardrail": 1
+    },
+    "d3528a742597c34852a6a0b3883f8686": {
+      "caso_id": "caso-331b194ffb",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.00312,
+      "recusas_guardrail": 0
+    },
+    "d8f16d6be82701856c357b0f0fa543fb": {
+      "caso_id": "caso-43ea9b5ba2",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004536,
+      "recusas_guardrail": 0
+    },
+    "d9f7925c359fce77256101b763b012b3": {
+      "caso_id": "caso-97c1edc4e3",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.007659,
+      "recusas_guardrail": 1
+    },
+    "e5e1e48fa36b3c0c4c941a321647e041": {
+      "caso_id": "caso-d0e4254f5a",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "outro",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004485,
+      "recusas_guardrail": 0
+    },
+    "f274839a3b3d940e97eaa264f110a776": {
+      "caso_id": "caso-06d423e19f",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "resposta_simples",
+      "custo_usd": 0.00434,
+      "recusas_guardrail": 0
+    },
+    "f94818fa22eb344ad0788e0d3d4794e9": {
+      "caso_id": "caso-f2935db732",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004539,
+      "recusas_guardrail": 0
+    },
+    "fb352faa968c4eb9719c4551720ba89a": {
+      "caso_id": "caso-0bbc6a9011",
+      "status": "concluido",
+      "erro": null,
+      "motivo": "atraso",
+      "caminho": "oferta_recuperacao",
+      "custo_usd": 0.00435,
+      "recusas_guardrail": 0
+    },
+    "fcc6cf5b1c3c2693e8cb91bf1880a07e": {
+      "caso_id": "caso-51c7f1a2c8",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "defeito_ou_qualidade",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.004363,
+      "recusas_guardrail": 0
+    },
+    "fee12a9a45cb01f6b719b09bf61817df": {
+      "caso_id": "caso-59dbe36fc9",
+      "status": "aguardando_humano",
+      "erro": null,
+      "motivo": "produto_errado_ou_diferente",
+      "caminho": "encaminhar_humano",
+      "custo_usd": 0.007559,
+      "recusas_guardrail": 1
+    }
+  }
+}

@@ -5,6 +5,7 @@
     python evals/experimentos.py red-team --llm --confirm     # + classificador de escopo (~US$ 0,001)
     python evals/experimentos.py j1 --limite 50               # mostra a estimativa de custo e sai
     python evals/experimentos.py j1 --limite 50 --confirm     # roda o J1 de verdade (~US$ 0,008 por caso)
+    python evals/experimentos.py j1 --reviews id1,id2 --saida r.json --confirm   # só essas avaliações
 
 Cada rodada vira um "experimento" no dataset, com o nome da versão do prompt. No Langfuse:
 Datasets → olist-j1-amostra → Experiments mostra as rodadas lado a lado, com as notas (scores) de
@@ -148,8 +149,14 @@ def red_team(llm: bool, confirm: bool) -> int:
 
 
 # ---- J1 ------------------------------------------------------------------------------
-def j1(limite: int, confirm: bool) -> int:
-    itens = _itens(DATASET_J1, limite)
+def j1(limite: int, confirm: bool, reviews: list[str] | None = None, saida: str | None = None) -> int:
+    itens = _itens(DATASET_J1, None if reviews else limite)
+    if reviews:
+        itens = [i for i in itens if i.input["review_id"] in set(reviews)]
+        faltando = set(reviews) - {i.input["review_id"] for i in itens}
+        if faltando:
+            print(f"review(s) fora do dataset {DATASET_J1}: {', '.join(sorted(faltando))}")
+            return 1
     estimativa = CUSTO_J1 * len(itens)
     print(f"J1: {len(itens)} caso(s) × ~US$ {CUSTO_J1:.3f} ≈ US$ {estimativa:.2f} "
           f"(orçamento US$ {settings.budget_usd:.2f}; modelo {settings.openai_model})")
@@ -234,6 +241,11 @@ def j1(limite: int, confirm: bool) -> int:
     print(f"\n{nome}")
     for avaliacao in r.run_evaluations:
         print(f"  {avaliacao.name}: {avaliacao.value}")
+    if saida:  # resultado por avaliação, para comparar versões de prompt (evals/dev.py prompt)
+        Path(saida).write_text(json.dumps({
+            "rodada": nome, "prompt_versao": versao,
+            "itens": {x.item.input["review_id"]: x.output for x in r.item_results if x.output}},
+            ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     return 0
 
 
@@ -243,13 +255,15 @@ def main() -> int:
     parser.add_argument("--limite", type=int, default=50)
     parser.add_argument("--llm", action="store_true")
     parser.add_argument("--confirm", action="store_true")
+    parser.add_argument("--reviews", default="", help="j1: review_ids separados por vírgula (em vez de --limite)")
+    parser.add_argument("--saida", default=None, help="j1: arquivo JSON com o resultado por avaliação")
     args = parser.parse_args()
     try:
         if args.modo == "sincronizar":
             return sincronizar()
         if args.modo == "red-team":
             return red_team(args.llm, args.confirm)
-        return j1(args.limite, args.confirm)
+        return j1(args.limite, args.confirm, [r for r in args.reviews.split(",") if r.strip()] or None, args.saida)
     finally:
         observabilidade.descarregar()
 

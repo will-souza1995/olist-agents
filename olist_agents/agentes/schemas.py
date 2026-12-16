@@ -210,3 +210,13 @@ class PropostaDev(BaseModel):
     regras: list[RegraDev]
     nao_corrigidas: list[str] = Field(description="ids de falhas que ficaram sem regra segura.")
     limitacoes: str
+
+
+class PropostaPrompt(BaseModel):
+    """Agente de Dev (modo prompt) — acréscimo ao prompt do J1, medido antes de virar PR."""
+    resumo: str = Field(description="Uma frase: o que o acréscimo muda.")
+    recusa_alvo: str = Field(description="O motivo de recusa do guardrail que a edição quer evitar.")
+    trecho_antigo: str = Field(description="Trecho exato do prompt atual, como simulado.")
+    trecho_novo: str = Field(description="O mesmo trecho com o acréscimo, como simulado.")
+    justificativa: str
+    limitacoes: str
