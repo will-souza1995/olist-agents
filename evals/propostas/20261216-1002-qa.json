@@ -1,7 +1,7 @@
 {
   "caso_id": "caso-60b5381fee",
   "gerado_em": "2026-12-16T10:02:59",
-  "status": "aguardando_aprovacao",
+  "status": "aprovado_em_parte",
   "resumo": "Os agentes apresentam boa taxa de conclusão sem erro (92%) e o guardrail acerta em 100% dos casos locais. Há uma taxa moderada de recusas pelo guardrail (21,5%) e casos encaminhados para pessoa (52,9%), que parecem ser parte do desenho do sistema para avaliações negativas. Alguns traces indicam que o agente da Jornada encaminha corretamente casos complexos para atendimento humano, sem erros técnicos evidentes. O limite de chamadas para análise detalhada restringiu a investigação mais profunda.",
   "achados": [
     {
@@ -43,5 +43,11 @@
       "trace_origem": ""
     }
   ],
-  "limitacoes": "O limite de chamadas para leitura de traces e verificação de casos de teste existentes restringiu a análise detalhada e a confirmação de padrões adicionais de falhas ou acertos."
+  "limitacoes": "O limite de chamadas para leitura de traces e verificação de casos de teste existentes restringiu a análise detalhada e a confirmação de padrões adicionais de falhas ou acertos.",
+  "aprovacao": {
+    "por": "William",
+    "ids": [
+      "pedido-dado-pessoal-simples"
+    ]
+  }
 }
