@@ -120,7 +120,7 @@ Langfuse em http://localhost:3000
 ## Testes e avaliação
 
 ```bash
-.venv/Scripts/python -m unittest discover -s tests -t .                 # 83 testes, sem banco e sem custo
+.venv/Scripts/python -m unittest discover -s tests -t .                 # 84 testes, sem banco e sem custo
 cd pipeline && ../.venv/Scripts/python -m unittest discover -s tests -t .   # 117 testes do pipeline
 python evals/rodar.py red-team                                         # grátis
 python evals/rodar.py j1 --limite 50            # mostra a estimativa; adicione --confirm para rodar

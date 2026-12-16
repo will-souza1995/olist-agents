@@ -106,7 +106,10 @@ def panorama_das_notas(ctx: Ctx, intencao: str) -> dict[str, Any]:
     return {"notas": [{"nota": n, "ambiente": amb, "quantidade": len(v), "media": round(sum(v) / len(v), 4)}
                       for (n, amb), v in sorted(grupos.items())],
             "como_ler": "BOOLEAN: média = taxa de verdadeiro. custo_usd e latencia_s: média por caso. "
-                        "Ambiente sdk-experiment = rodadas de avaliação; local = operação."}
+                        "Ambiente sdk-experiment = rodadas de avaliação; local = operação. "
+                        "guardrail_saida_aprovou = 0 significa que o guardrail PEGOU uma saída ruim (funcionou); "
+                        "falha de verdade é autocorrecao_funcionou = 0 ou concluiu_sem_erro = 0. "
+                        "para_pessoa = 1 é o desenho do sistema (decisão com consequência), não erro por si só."}
 
 
 @ferramenta(ATOR)
@@ -126,7 +129,8 @@ def execucoes_com_problema(ctx: Ctx, intencao: str, limite: int = 10) -> dict[st
         if trace and esperado is not None and float(nota.get("value") or 0) == esperado:
             por_trace[trace].append(nota["name"])
     itens = [{"trace_id": t, "problemas": sorted(set(p))} for t, p in list(por_trace.items())[:limite]]
-    return {"total_com_problema": len(por_trace), "traces": itens}
+    return {"total_com_problema": len(por_trace), "traces": itens,
+            "atencao": "são sinais para investigar, não falhas confirmadas: leia o trace antes de concluir"}
 
 
 @ferramenta(ATOR)
@@ -144,6 +148,9 @@ def ler_trace(ctx: Ctx, intencao: str, trace_id: str) -> dict[str, Any]:
     if not observacoes:
         raise ParametroInvalido("trace não encontrado")
     agentes = [o for o in observacoes if o.get("type") == "AGENT" and o.get("input") is not None]
+    if any(a["name"].startswith(ATOR) for a in agentes):
+        # o QA não avalia a si mesmo: o trace não conta como lido e não pode virar evidência
+        return {"trace_id": trace_id, "ignorado": "trace do próprio Agente de QA; não serve de evidência"}
     ctx.context.extras.setdefault("traces_lidos", set()).add(trace_id)
     review_ids = sorted(set(re.findall(r"review_id=([0-9a-f]{32})", json.dumps([a.get("input") for a in agentes]))))
     ctx.context.extras.setdefault("reviews_vistas", set()).update(review_ids)

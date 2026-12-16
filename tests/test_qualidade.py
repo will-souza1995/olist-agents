@@ -92,6 +92,22 @@ class AgenteDeQA(unittest.TestCase):
         self.assertTrue(any("não lidos" in m for m in recusas[0]["dados"]["motivos"]))
 
 
+class QANaoAvaliaASiMesmo(unittest.TestCase):
+    def test_trace_do_proprio_qa_nao_vira_evidencia(self):
+        class LeitorDoQA(LeitorFalso):
+            def observacoes(self, trace_id):
+                return [{"type": "AGENT", "name": "Agente de QA · revisão", "input": "Faça a revisão", "output": None}]
+        registro = RegistroMemoria()
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        with patch.object(qualidade, "leitor", lambda: LeitorDoQA()), patch.object(qualidade, "PROPOSTAS", Path(pasta.name)):
+            roteiro(*_passos(relatorio()), [responder(dict(relatorio(), achados=[], propostas=[]))])
+            saida, _ = qualidade.revisar(registro, "teste")
+        self.assertEqual(saida["achados"], [])  # a 1ª resposta citava o trace do QA e foi recusada
+        recusas = [e for c in registro.casos for e in registro.listar_eventos(c) if e["tipo"] == "guardrail.saida_recusada"]
+        self.assertTrue(any("não lidos" in m for m in recusas[0]["dados"]["motivos"]))
+
+
 class GuardrailQA(unittest.TestCase):
     def _motivos(self, dados, lidos=frozenset({TRACE}), reviews=frozenset({REVIEW})):
         return qualidade.validar_relatorio_qa(RelatorioQA.model_validate(dados), set(lidos), set(reviews))
