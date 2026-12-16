@@ -43,6 +43,9 @@ h1 span{color:#0a4ee4}
 .modes{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.modes i{font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);border-radius:20px;padding:3px 8px}
 svg.conn{display:block;margin:0 auto;position:relative;z-index:1}
 .next{border:2px dashed #10b981;background:#ecfdf5}
+.eng{border:2px solid #10b981;background:#ecfdf5}
+.eng .badge{background:linear-gradient(135deg,#10b981,#065f46)}
+.eng .ph .t{border-color:#10b981}
 .next .badge{background:linear-gradient(135deg,#10b981,#065f46)}
 .next .ph .t{border-color:#10b981}
 footer{position:absolute;left:40px;right:40px;bottom:34px;background:rgba(255,255,255,.92);border:1px solid #dde5f2;border-radius:16px;padding:16px 20px;box-shadow:0 6px 20px rgba(15,35,80,.07);z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
@@ -153,14 +156,16 @@ h+=`<div class="row">`+panel('db','Camada de estado e dados','Persistência, bus
 h+=conn(34,'M500 0 V30');
 h+=`<div class="row">`+panel('activity','Observabilidade, segurança e avaliação','Monitore, compare versões e avalie o comportamento dos agentes',[
   ['activity','#e11d48','Langfuse','self-hosted'],['radio','#f59e0b','OpenTelemetry','traces'],['tag','#0a4ee4','Versão do prompt','SHA-256'],
-  ['timer','#0e7490','Custo e latência','por caso'],['bug','#be123c','Red team','injeção e escopo'],['flask','#059669','75 testes','+ evals J1 e E2']],6,940)+`</div>`;
+  ['timer','#0e7490','Custo e latência','por caso'],['bug','#be123c','Red team','16 ataques'],['flask','#059669','109 testes','+ evals J1 e E2']],6,940)+`</div>`;
 h+=conn(34,'M500 0 V30');
 h+=`<div class="row">`+panel('home','Implantação e infraestrutura','Tudo roda local: nenhum dado de cliente sai da máquina',[
   ['box','#1d63ed','Docker Compose','stack completa'],['snake','#3776ab','Python 3.13'],['bolt','#059669','FastAPI','API'],
   ['atom','#0891b2','React + Vite','painel'],['shield','#0b1f4d','100% local','LGPD']],5,860)+`</div>`;
-h+=connMulti(34,['M500 0 V30'],[]).replace('stroke="#0b1f4d" stroke-width="2"','stroke="#10b981" stroke-width="2" stroke-dasharray="5 5"');
-h+=`<div class="row">`+panel('git','Próxima fase · agentes de engenharia','Leem os traces e propõem melhorias. Uma pessoa aprova o merge.',[
-  ['list','#059669','Agente de QA','avalia'],['bug','#059669','Agente de Sec','red team'],['git','#059669','Agente de Dev','abre PR'],['user','#065f46','Merge','aprovação humana']],4,760,'','next')+`</div>`;
+h+=conn(34,'M500 0 V30');
+h+=`<div class="row">`+panel('git','Agentes de engenharia · o sistema se testa','Propõem testes, ataques e correções. Nada entra sem uma pessoa aprovar.',[
+  ['list','#059669','Agente de QA','lê traces, propõe testes'],['bug','#be123c','Agente de Sec','varia ataques do red team'],
+  ['git','#0b1f4d','Agente de Dev','corrige e abre PR'],['flask','#0e7490','Cópia isolada','git worktree + testes'],
+  ['user','#fff','Merge','aprovação humana',1]],5,940,'','eng')+`</div>`;
 document.getElementById('corpo').innerHTML=h;
 const pg=document.getElementById('page');
 const fim=[...document.querySelectorAll('.row')].pop().getBoundingClientRect().bottom;

@@ -66,6 +66,8 @@ vão para uma fila de decisão humana. No resto, os agentes trabalham sozinhos e
 | **Avaliação** | testes com modelo roteirizado, red team, amostra rotulável, gabarito numérico ([docs/05](docs/05-avaliacao.md)) |
 | **Observabilidade** | traces OpenTelemetry no Langfuse self-hosted: sessão por caso, custo e latência por agente, dado pessoal redigido ([docs/08](docs/08-observabilidade.md)) |
 | **Agente de QA** | lê traces e notas do Langfuse, propõe casos de teste com evidência; uma pessoa aprova ([docs/09](docs/09-agentes-de-engenharia.md)) |
+| **Agente de Sec** | varia os ataques do red team e testa no guardrail; uma pessoa aprova o que vira teste |
+| **Agente de Dev** | escreve regras para o guardrail, testa numa cópia isolada e entrega como PR; o merge é humano |
 
 **Stack:** Python 3.13 · OpenAI Agents SDK · FastAPI · PostgreSQL 18 + pgvector · React/Vite · Langfuse · Docker Compose.
 
@@ -120,7 +122,7 @@ Langfuse em http://localhost:3000
 ## Testes e avaliação
 
 ```bash
-.venv/Scripts/python -m unittest discover -s tests -t .                 # 87 testes, sem banco e sem custo
+.venv/Scripts/python -m unittest discover -s tests -t .                 # 109 testes, sem banco e sem custo
 cd pipeline && ../.venv/Scripts/python -m unittest discover -s tests -t .   # 117 testes do pipeline
 python evals/rodar.py red-team                                         # grátis
 python evals/rodar.py j1 --limite 50            # mostra a estimativa; adicione --confirm para rodar
