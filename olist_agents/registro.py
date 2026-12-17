@@ -113,11 +113,12 @@ class RegistroMemoria:
     def retrato_da_fila(self) -> dict[str, int]:
         return _retrato([(c["status"], c["etapa"]) for c in self.casos.values() if c["tipo"] in TIPOS_DA_FILA])
 
-    def listar_casos(self, limite: int = 100, tipo: str | None = None,
-                     rodada_id: str | None = None, conversa_id: str | None = None) -> list[dict[str, Any]]:
+    def listar_casos(self, limite: int = 100, tipo: str | None = None, rodada_id: str | None = None,
+                     conversa_id: str | None = None, referencia: str | None = None) -> list[dict[str, Any]]:
         casos = [c for c in self.casos.values()
                  if (not tipo or c["tipo"] == tipo) and (not rodada_id or c.get("rodada_id") == rodada_id)
-                 and (not conversa_id or c.get("conversa_id") == conversa_id)]
+                 and (not conversa_id or c.get("conversa_id") == conversa_id)
+                 and (not referencia or c.get("referencia") == referencia)]
         return [dict(c) for c in sorted(casos, key=lambda c: c["criado_em"], reverse=True)[:limite]]
 
     # conversas com o Executivo (memória entre conversas)
@@ -346,14 +347,15 @@ class RegistroPostgres(RegistroMemoria):
                               AND status IN ('recebido', 'em_triagem', 'delegado', 'em_investigacao', 'em_avaliacao')""")
             return _retrato([(r["status"], r["etapa"]) for r in cur.fetchall()])
 
-    def listar_casos(self, limite=100, tipo=None, rodada_id=None, conversa_id=None):
+    def listar_casos(self, limite=100, tipo=None, rodada_id=None, conversa_id=None, referencia=None):
         with db.registro() as cur:
             cur.execute("""SELECT c.*, coalesce(sum(e.custo_usd), 0) AS custo_usd
                              FROM agentes.casos c LEFT JOIN agentes.execucoes e ON e.caso_id = c.id
                             WHERE (%s::text IS NULL OR c.tipo = %s) AND (%s::text IS NULL OR c.rodada_id = %s)
                               AND (%s::text IS NULL OR c.conversa_id = %s)
+                              AND (%s::text IS NULL OR c.referencia = %s)
                             GROUP BY c.id ORDER BY c.criado_em DESC LIMIT %s""",
-                        (tipo, tipo, rodada_id, rodada_id, conversa_id, conversa_id, limite))
+                        (tipo, tipo, rodada_id, rodada_id, conversa_id, conversa_id, referencia, referencia, limite))
             return cur.fetchall()
 
     def criar_conversa(self, usuario):
