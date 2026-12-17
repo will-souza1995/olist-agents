@@ -4,7 +4,7 @@
 import { Fragment, useMemo, useState } from "react";
 import {
   ArrowRight, BookOpenText, Bug, FileCode2, FileText, FlaskConical, GitBranch, GitPullRequest, Hand, ListChecks, ScrollText,
-  Radar, ShieldCheck, Sparkles, UserCheck, UserRound, Wrench, X, type LucideIcon,
+  ShieldCheck, Sparkles, UserCheck, UserRound, Wrench, X, type LucideIcon,
 } from "lucide-react";
 import { get, type FichaAgente } from "./api";
 import { FERRAMENTAS } from "./Fluxo";
@@ -95,28 +95,29 @@ export function Agentes() {
 // operação à esquerda (Executivo orquestra, especialistas abaixo, tudo dentro dos guardrails);
 // engenharia à direita (QA → Sec → Dev), ligada à operação: lê os traces e devolve PRs.
 const POS: Record<string, { x: number; y: number }> = {
-  executivo: { x: 29, y: 24 }, jornada: { x: 13, y: 74 }, logistico: { x: 45, y: 74 },
-  qa: { x: 85, y: 22 }, sec: { x: 85, y: 50 }, dev: { x: 85, y: 78 },
+  executivo: { x: 27, y: 24 }, jornada: { x: 12, y: 74 }, logistico: { x: 42, y: 74 },
+  qa: { x: 86.5, y: 22 }, sec: { x: 86.5, y: 50 }, dev: { x: 86.5, y: 78 },
 };
 const BASE_EXEC = 42;   // borda de baixo do cartão do Executivo (em % da altura)
 const TOPO_ESPEC = 57;  // borda de cima dos cartões dos especialistas
-const OP = { x: 1, w: 57 };      // zona da operação (em % da largura)
-const ENG = { x: 71, w: 28 };
-const LF = 64; // estação do Langfuse, entre os dois times // zona da engenharia
+const OP = { x: 0.5, w: 53 };      // zona da operação (em % da largura)
+const OBS = { x: 56, w: 15, h: 50 }; // observabilidade (Langfuse), entre os dois times
+const ENG = { x: 73.5, w: 26 }; // zona da engenharia
 
 function Organograma({ fichas, custos, sel, escolher }: {
   fichas: Record<string, FichaAgente>; custos: Custos | null; sel: string; escolher: (id: string) => void;
 }) {
   const conexoes: [string, string][] = [["executivo", "jornada"], ["executivo", "logistico"]];
-  const ciclo = ["M 85 31 L 85 41", "M 85 59 L 85 69"];
+  const ciclo = ["M 86.5 31 L 86.5 41", "M 86.5 59 L 86.5 69"];
   // ponte entre os times: a operação grava traces no Langfuse, o QA lê de lá; o PR do Dev volta para a operação
-  const traces = `M ${OP.x + OP.w} 22 L ${LF - 2.5} 22`;
-  const leitura = `M ${LF + 2.5} 22 L ${ENG.x} 22`;
+  const traces = `M ${OP.x + OP.w} 22 L ${OBS.x} 22`;
+  const leitura = `M ${OBS.x + OBS.w} 22 L ${ENG.x} 22`;
   const pr = `M ${ENG.x} 78 L ${OP.x + OP.w} 78`;
   return (
     <div className="organo" role="group" aria-label="Os dois times de agentes">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="organo-linhas" aria-hidden>
         <rect x={OP.x} y="4" width={OP.w} height="93" rx="5" className="organo-escudo" />
+        <rect x={OBS.x} y="4" width={OBS.w} height={OBS.h} rx="5" className="organo-escudo obs" />
         <rect x={ENG.x} y="4" width={ENG.w} height="93" rx="5" className="organo-escudo lab" />
         {conexoes.map(([a, b]) => {
           const d = `M ${POS[a].x} ${BASE_EXEC} C ${POS[a].x} ${BASE_EXEC + 10}, ${POS[b].x} ${TOPO_ESPEC - 12}, ${POS[b].x} ${TOPO_ESPEC}`;
@@ -147,10 +148,17 @@ function Organograma({ fichas, custos, sel, escolher }: {
       <span className="organo-zona op" style={{ left: `${OP.x + 1.5}%` }}>operação</span>
       <span className="organo-escudo-rotulo" style={{ left: `${OP.x + OP.w - 1.5}%` }}><ShieldCheck size={13} /> guardrails</span>
       <span className="organo-zona lab" style={{ left: `${ENG.x + 1.5}%` }}>engenharia</span>
-      <div className="organo-langfuse" style={{ left: `${LF}%`, top: "22%" }} title="Langfuse local: traces, notas e custos de cada execução">
-        <span><Radar size={18} /></span><b>Langfuse</b><small>traces e notas</small>
-      </div>
-      <span className="organo-ponte legenda" style={{ left: `${LF}%`, top: "37%" }}>operação grava<br />QA lê</span>
+      <span className="organo-zona obs" style={{ left: `${OBS.x + OBS.w / 2}%` }}>observabilidade</span>
+      <a className="organo-langfuse" href="http://localhost:3000" target="_blank" rel="noreferrer"
+        style={{ left: `${OBS.x + OBS.w / 2}%`, top: "29%" }} title="Abrir o Langfuse local">
+        <img src="/langfuse.svg" alt="" width={46} height={46} />
+        <b>Langfuse</b>
+        <ul>
+          <li>traces</li><li>notas</li><li>custos</li>
+        </ul>
+      </a>
+      <span className="organo-ponte" style={{ left: `${(OP.x + OP.w + OBS.x) / 2}%`, top: "26.5%" }}>grava</span>
+      <span className="organo-ponte" style={{ left: `${(OBS.x + OBS.w + ENG.x) / 2}%`, top: "26.5%" }}>lê</span>
       <span className="organo-ponte" style={{ left: `${(OP.x + OP.w + ENG.x) / 2}%`, top: "71%" }}>PR do Dev</span>
 
       {Object.entries(POS).map(([id, p]) => {
