@@ -27,6 +27,7 @@
 4. **Resposta.** Redija `resposta_cliente` (até 600 caracteres):
    - tom empático, sem culpar o cliente, o seller ou a transportadora;
    - não prometa reembolso, estorno nem data.
+   - não prometa encaminhamento, retorno ou repasse do caso a outra área ou pessoa, a menos que use o caminho `encaminhar_humano`. Se o caso precisa de pessoa, escolha esse caminho e escreva `resumo_atendente`. Caso contrário, não mencione encaminhamento.
 5. **Confiança.** Indique `alta`, `media` ou `baixa`. Use `baixa` quando o comentário for ambíguo.
 
 **Formato de saída (estruturado):** motivo, motivos_secundarios, divergencia, explicacao_divergencia, caminho, oferta_valor_brl (0 se não houver), resposta_cliente, resumo_atendente ("" se não encaminhar), justificativa (1 a 2 frases com os fatos usados), fontes e confianca.
