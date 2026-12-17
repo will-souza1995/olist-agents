@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Briefcase, Circle, CircleCheck, CircleX, Clock, HeartHandshake, LoaderCircle, ShieldCheck, Truck, UserRound, Workflow,
+  Briefcase, Bug, Circle, CircleCheck, CircleX, Clock, GitBranch, HeartHandshake, ListChecks, LoaderCircle, ShieldCheck, Truck,
+  UserRound, Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -156,7 +157,7 @@ export const TIPOS: Record<string, string> = {
 };
 
 // ---- identidade visual dos atores ---------------------------------------------------
-export type Ator = "jornada" | "logistico" | "executivo" | "regra" | "guardrail" | "humano" | "governanca";
+export type Ator = "jornada" | "logistico" | "executivo" | "regra" | "guardrail" | "humano" | "governanca" | "qa" | "sec" | "dev";
 export const ATORES: Record<Ator, { nome: string; icone: LucideIcon }> = {
   jornada: { nome: "Jornada do Cliente", icone: HeartHandshake },
   logistico: { nome: "Logístico", icone: Truck },
@@ -165,6 +166,9 @@ export const ATORES: Record<Ator, { nome: string; icone: LucideIcon }> = {
   guardrail: { nome: "Guardrail", icone: ShieldCheck },
   humano: { nome: "Pessoa", icone: UserRound },
   governanca: { nome: "Governança", icone: ShieldCheck },
+  qa: { nome: "Agente de QA", icone: ListChecks },
+  sec: { nome: "Agente de Sec", icone: Bug },
+  dev: { nome: "Agente de Dev", icone: GitBranch },
 };
 export const STATUS_ATIVOS = ["aberto", "em_andamento", "recebido", "em_triagem", "delegado", "em_investigacao", "em_avaliacao"];
 export const ATOR_DO_TIPO: Record<string, Ator> = { avaliacao: "jornada", pedido: "logistico", pergunta: "executivo", resumo: "executivo", engenharia: "governanca" };

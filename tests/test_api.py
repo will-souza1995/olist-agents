@@ -36,7 +36,8 @@ class Api(unittest.TestCase):
     def test_catalogo_de_agentes(self):
         fichas = self.cliente.get("/agentes", headers=USUARIO).json()
         nomes = {f["nome"] for f in fichas}
-        self.assertEqual(len(fichas), 3)
+        self.assertEqual(len(fichas), 6)
+        self.assertEqual([f["area"] for f in fichas].count("engenharia"), 3)
         self.assertTrue(any("Executivo" in n for n in nomes))
         for ficha in fichas:
             self.assertTrue(ficha["modos"])

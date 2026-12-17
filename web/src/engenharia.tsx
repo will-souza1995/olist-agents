@@ -19,7 +19,7 @@ type Proposta = {
   id: string; dataset: string; pergunta: string | null; review_id: string | null; esperado: string | null;
   tecnica?: string | null; passou_nas_regras?: boolean | null; justificativa: string; aprovada: boolean;
 };
-type Rodada = {
+export type Rodada = {
   arquivo: string; agente: Agente; modo: string | null; gerado_em: string; caso_id: string; resumo: string;
   limitacoes: string; status: string; aprovado_por: string | null;
   achados: { titulo: string; severidade: string }[]; propostas: Proposta[];
@@ -27,7 +27,7 @@ type Rodada = {
   regras?: { nome: string; padrao: string; corrige: string[] }[]; acrescimo?: string;
   entrega?: { branch: string | null; passou: boolean; verificacao: string | null; link_pr: string | null };
 };
-type Painel = {
+export type Painel = {
   red_team: { casos: CasoRedTeam[]; acertos: number; total: number };
   rodadas: Rodada[];
   linha_de_base_j1: { prompt_versao: string; avaliacoes: number; com_recusa: number; falhas: number } | null;
@@ -35,13 +35,13 @@ type Painel = {
 };
 
 const AGENTE: Record<Agente | "pessoa", { nome: string; papel: string; icone: LucideIcon; cor: string }> = {
-  qa: { nome: "Agente de QA", papel: "lê os traces e propõe testes", icone: ListChecks, cor: "#059669" },
-  sec: { nome: "Agente de Sec", papel: "ataca o guardrail com variações", icone: Bug, cor: "#e11d48" },
-  dev: { nome: "Agente de Dev", papel: "corrige e entrega como PR", icone: GitBranch, cor: "#2563eb" },
+  qa: { nome: "Agente de QA", papel: "lê os traces e propõe testes", icone: ListChecks, cor: "var(--c-qa)" },
+  sec: { nome: "Agente de Sec", papel: "ataca o guardrail com variações", icone: Bug, cor: "var(--c-sec)" },
+  dev: { nome: "Agente de Dev", papel: "corrige e entrega como PR", icone: GitBranch, cor: "var(--c-dev)" },
   pessoa: { nome: "Uma pessoa", papel: "aprova o teste e faz o merge", icone: UserCheck, cor: "#f59e0b" },
 };
 const ORIGEM: Record<string, string> = { qa: "QA", sec: "Sec", dev: "Dev", base: "base" };
-const STATUS_RODADA: Record<string, [string, "ok" | "atencao" | "critico" | "neutro"]> = {
+export const STATUS_RODADA: Record<string, [string, "ok" | "atencao" | "critico" | "neutro"]> = {
   aguardando_aprovacao: ["aguardando aprovação", "atencao"], aprovado: ["aprovado", "ok"],
   aprovado_em_parte: ["aprovado em parte", "ok"], rejeitado: ["rejeitado", "critico"],
   pr_aberto: ["branch para revisão", "ok"], verificado: ["verificado, não enviado", "atencao"],

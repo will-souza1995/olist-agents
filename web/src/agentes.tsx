@@ -2,10 +2,14 @@
 // pessoa por exceção). Clicar num agente abre a ficha dele: o que sabe fazer, com quais ferramentas, o que entrega,
 // as regras que não quebra e o prompt versionado. Números de uso vêm do registro de execuções (/custos).
 import { Fragment, useMemo, useState } from "react";
-import { ArrowRight, BookOpenText, FileText, Hand, ShieldCheck, Sparkles, UserRound, Wrench, X } from "lucide-react";
+import {
+  ArrowRight, BookOpenText, Bug, FileCode2, FileText, FlaskConical, GitBranch, GitPullRequest, Hand, ListChecks, ScrollText,
+  ShieldCheck, Sparkles, UserCheck, UserRound, Wrench, X, type LucideIcon,
+} from "lucide-react";
 import { get, type FichaAgente } from "./api";
 import { FERRAMENTAS } from "./Fluxo";
-import { Avatar, Estado, fmtInt, fmtUsd, useDados, type Ator } from "./ui";
+import { Avatar, Estado, Etiqueta, fmtData, fmtInt, fmtUsd, useDados, type Ator } from "./ui";
+import { STATUS_RODADA, type Painel } from "./engenharia";
 
 type Uso = { execucoes: number; custo_usd: number; tokens: number };
 type Custos = { por_agente: Record<string, Uso> };
@@ -15,10 +19,25 @@ type Modo = FichaAgente["modos"][number];
 const NOME_FERRAMENTA: Record<string, string> = {
   ler_avaliacao: "avaliação", consultar_pedido: "pedido", ler_caso_recebido: "caso recebido",
   ler_respostas_dos_especialistas: "retorno do especialista", competencias_dos_especialistas: "matriz de competências",
+  panorama_das_notas: "notas do Langfuse", execucoes_com_problema: "execuções com problema", ler_trace: "trace",
+  casos_de_teste_existentes: "testes existentes", casos_do_red_team: "red team", testar_ataque: "testar no guardrail",
+  testes_que_falham: "testes que falham", ler_regras_atuais: "regras atuais", testar_padrao: "testar regra",
+  recusas_do_j1: "recusas do J1", ler_prompt_j1: "prompt do J1", simular_edicao: "simular edição",
+};
+const ICONE_ENG: Record<string, LucideIcon> = {
+  panorama_das_notas: ListChecks, execucoes_com_problema: Bug, ler_trace: ScrollText, casos_de_teste_existentes: FlaskConical,
+  casos_do_red_team: Bug, testar_ataque: ShieldCheck, testes_que_falham: FlaskConical, ler_regras_atuais: FileCode2,
+  testar_padrao: ShieldCheck, recusas_do_j1: Bug, ler_prompt_j1: FileText, simular_edicao: GitBranch,
 };
 const DELEGA: Record<string, Ator> = { consultar_agente_logistico: "logistico", consultar_agente_jornada: "jornada" };
-const NOME_CURTO: Record<string, string> = { executivo: "Executivo", jornada: "Jornada do Cliente", logistico: "Logístico" };
-const PAPEL: Record<string, string> = { executivo: "orquestra", jornada: "cuida do cliente", logistico: "cuida da entrega" };
+const NOME_CURTO: Record<string, string> = {
+  executivo: "Executivo", jornada: "Jornada do Cliente", logistico: "Logístico", qa: "QA", sec: "Sec", dev: "Dev",
+};
+const PAPEL: Record<string, string> = {
+  executivo: "orquestra", jornada: "cuida do cliente", logistico: "cuida da entrega",
+  qa: "lê os traces e propõe testes", sec: "ataca o guardrail", dev: "corrige e entrega PR",
+};
+const AREA = { operacao: "operação", engenharia: "engenharia" } as const;
 
 function usoDe(custos: Custos | null, chave: (k: string) => boolean): Uso {
   return Object.entries(custos?.por_agente || {}).filter(([k]) => chave(k)).reduce(
@@ -36,8 +55,8 @@ export function Agentes() {
   const atual = porId[sel] || lista[0];
 
   const totais = useMemo(() => ({
+    agentes: lista.length,
     modos: lista.reduce((n, f) => n + f.modos.length, 0),
-    ferramentas: new Set(lista.flatMap((f) => f.modos.flatMap((m) => m.ferramentas.filter((t) => !DELEGA[t])))).size,
     regras: lista.reduce((n, f) => n + f.modos.reduce((k, m) => k + m.guardrails.length, 0), 0),
     execucoes: usoDe(custos.dados, () => true).execucoes,
   }), [lista, custos.dados]);
@@ -47,11 +66,14 @@ export function Agentes() {
       <Estado erro={fichas.erro} carregando={fichas.carregando}>
         <section className="equipe-palco">
           <div className="equipe-titulo">
-            <h1>A equipe</h1>
-            <p>3 agentes, um orquestra e dois investigam. Guardrails em toda entrada e saída; pessoa só por exceção.</p>
+            <div>
+              <h1>A equipe</h1>
+              <p>Dois times. A <b>operação</b> atende os casos; a <b>engenharia</b> testa a operação e propõe correções.
+                Uma pessoa decide as exceções e aprova toda mudança.</p>
+            </div>
             <div className="equipe-numeros">
+              <div><strong>{totais.agentes}</strong><span>agentes</span></div>
               <div><strong>{totais.modos}</strong><span>modos de trabalho</span></div>
-              <div><strong>{totais.ferramentas}</strong><span>ferramentas</span></div>
               <div><strong>{totais.regras}</strong><span>regras (guardrails)</span></div>
               <div><strong>{fmtInt(totais.execucoes)}</strong><span>execuções reais</span></div>
             </div>
@@ -69,19 +91,31 @@ export function Agentes() {
   );
 }
 
-// ---- organograma: posições em % sobre um SVG com as conexões animadas -------------------------
-const POS: Record<string, { x: number; y: number }> = { executivo: { x: 50, y: 21 }, jornada: { x: 20, y: 73 }, logistico: { x: 80, y: 73 } };
-const BASE_EXEC = 39;   // borda de baixo do cartão do Executivo (em % da altura)
-const TOPO_ESPEC = 55;  // borda de cima dos cartões dos especialistas
+// ---- organograma: dois times em % sobre um SVG com as conexões animadas ------------------------
+// operação à esquerda (Executivo orquestra, especialistas abaixo, tudo dentro dos guardrails);
+// engenharia à direita (QA → Sec → Dev), ligada à operação: lê os traces e devolve PRs.
+const POS: Record<string, { x: number; y: number }> = {
+  executivo: { x: 31, y: 24 }, jornada: { x: 14, y: 74 }, logistico: { x: 48, y: 74 },
+  qa: { x: 83, y: 22 }, sec: { x: 83, y: 50 }, dev: { x: 83, y: 78 },
+};
+const BASE_EXEC = 42;   // borda de baixo do cartão do Executivo (em % da altura)
+const TOPO_ESPEC = 57;  // borda de cima dos cartões dos especialistas
+const OP = { x: 1, w: 61 };      // zona da operação (em % da largura)
+const ENG = { x: 67.5, w: 31.5 }; // zona da engenharia
 
 function Organograma({ fichas, custos, sel, escolher }: {
   fichas: Record<string, FichaAgente>; custos: Custos | null; sel: string; escolher: (id: string) => void;
 }) {
   const conexoes: [string, string][] = [["executivo", "jornada"], ["executivo", "logistico"]];
+  const ciclo = ["M 83 31 L 83 41", "M 83 59 L 83 69"];
+  // ponte entre os times: traces vão da operação para o QA; o PR do Dev volta para a operação
+  const traces = `M ${OP.x + OP.w} 22 L ${ENG.x} 22`;
+  const pr = `M ${ENG.x} 78 L ${OP.x + OP.w} 78`;
   return (
-    <div className="organo" role="group" aria-label="Organograma dos agentes">
+    <div className="organo" role="group" aria-label="Os dois times de agentes">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="organo-linhas" aria-hidden>
-        <rect x="2" y="3" width="96" height="94" rx="6" className="organo-escudo" />
+        <rect x={OP.x} y="4" width={OP.w} height="93" rx="5" className="organo-escudo" />
+        <rect x={ENG.x} y="4" width={ENG.w} height="93" rx="5" className="organo-escudo lab" />
         {conexoes.map(([a, b]) => {
           const d = `M ${POS[a].x} ${BASE_EXEC} C ${POS[a].x} ${BASE_EXEC + 10}, ${POS[b].x} ${TOPO_ESPEC - 12}, ${POS[b].x} ${TOPO_ESPEC}`;
           return (
@@ -92,26 +126,49 @@ function Organograma({ fichas, custos, sel, escolher }: {
             </g>
           );
         })}
-        <path d={`M 50 ${BASE_EXEC} L 50 70`} className="organo-trilha excecao" vectorEffect="non-scaling-stroke" />
+        <path d={`M ${POS.executivo.x} ${BASE_EXEC} L ${POS.executivo.x} 70`} className="organo-trilha excecao" vectorEffect="non-scaling-stroke" />
+        {ciclo.map((d) => (
+          <g key={d}>
+            <path d={d} className="organo-trilha" vectorEffect="non-scaling-stroke" />
+            <circle r="0.9" className="organo-pulso c-qa"><animateMotion dur="1.6s" repeatCount="indefinite" path={d} /></circle>
+          </g>
+        ))}
+        {[traces, pr].map((d, i) => (
+          <g key={d}>
+            <path d={d} className="organo-trilha ponte" vectorEffect="non-scaling-stroke" />
+            <circle r="1" className={`organo-pulso ${i ? "c-dev" : "c-qa"}`}><animateMotion dur="1.8s" repeatCount="indefinite" path={d} /></circle>
+          </g>
+        ))}
       </svg>
-      <span className="organo-escudo-rotulo"><ShieldCheck size={13} /> guardrails</span>
+
+      <span className="organo-zona op" style={{ left: `${OP.x + 1.5}%` }}>operação</span>
+      <span className="organo-escudo-rotulo" style={{ left: `${OP.x + OP.w - 1.5}%` }}><ShieldCheck size={13} /> guardrails</span>
+      <span className="organo-zona lab" style={{ left: `${ENG.x + 1.5}%` }}>engenharia</span>
+      <span className="organo-ponte" style={{ left: `${(OP.x + OP.w + ENG.x) / 2}%`, top: "15%" }}>traces</span>
+      <span className="organo-ponte" style={{ left: `${(OP.x + OP.w + ENG.x) / 2}%`, top: "71%" }}>PR</span>
 
       {Object.entries(POS).map(([id, p]) => {
         const f = fichas[id];
         if (!f) return null;
         const uso = usoDe(custos, (k) => k.startsWith(`${f.nome} · `));
+        const eng = f.area === "engenharia";
         return (
-          <button key={id} className={`organo-no c-${id}${sel === id ? " ativo" : ""}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}
-            onClick={() => escolher(id)} aria-pressed={sel === id}>
-            <Avatar ator={id as Ator} tamanho={id === "executivo" ? 58 : 50} vivo={sel === id} />
-            <b>{NOME_CURTO[id]}</b>
-            <small>{PAPEL[id]} · {f.modos.map((m) => m.codigo === "analista" ? "A" : m.codigo).join(" ")}</small>
-            <em>{fmtInt(uso.execucoes)} {uso.execucoes === 1 ? "execução" : "execuções"}</em>
+          <button key={id} className={`organo-no c-${id}${eng ? " compacto" : ""}${sel === id ? " ativo" : ""}`}
+            style={{ left: `${p.x}%`, top: `${p.y}%` }} onClick={() => escolher(id)} aria-pressed={sel === id}>
+            <Avatar ator={id as Ator} tamanho={eng ? 38 : id === "executivo" ? 58 : 50} vivo={sel === id} />
+            <span className="organo-texto">
+              <b>{NOME_CURTO[id]}</b>
+              <small>{PAPEL[id]}{eng ? "" : ` · ${f.modos.map((m) => m.codigo === "analista" ? "A" : m.codigo).join(" ")}`}</small>
+            </span>
+            <em>{fmtInt(uso.execucoes)} {eng ? "exec." : uso.execucoes === 1 ? "execução" : "execuções"}</em>
           </button>
         );
       })}
-      <div className="organo-pessoa" style={{ left: "50%", top: "74%" }}>
+      <div className="organo-pessoa" style={{ left: `${POS.executivo.x}%`, top: "74%" }}>
         <Hand size={14} /> pessoa por exceção
+      </div>
+      <div className="organo-pessoa aprova" style={{ left: `${ENG.x + ENG.w / 2}%`, top: "91%" }}>
+        <UserCheck size={14} /> pessoa aprova cada proposta
       </div>
     </div>
   );
@@ -125,11 +182,16 @@ function Ficha({ ficha, custos, abrir }: { ficha: FichaAgente; custos: Custos | 
       <header className="ficha-topo">
         <Avatar ator={ficha.id as Ator} tamanho={64} />
         <div className="ficha-id">
-          <small>{ficha.nome}</small>
+          <small>{ficha.nome} <span className={`area-tag ${ficha.area || "operacao"}`}>{AREA[ficha.area || "operacao"]}</span></small>
           <h2>{ficha.objetivo}</h2>
-          <button className="link" onClick={() => abrir(`Persona · ${NOME_CURTO[ficha.id]}`, ficha.persona)}>
-            <UserRound size={13} /> ler a persona
-          </button>
+          <div className="ficha-links">
+            <button className="link" onClick={() => abrir(`Persona · ${NOME_CURTO[ficha.id]}`, ficha.persona)}>
+              <UserRound size={13} /> ler a persona
+            </button>
+            {ficha.area === "engenharia" && (
+              <a className="link" href="#/engenharia"><GitPullRequest size={13} /> ver rodadas, red team e PRs</a>
+            )}
+          </div>
         </div>
         <div className="ficha-uso">
           <div><strong>{fmtInt(uso.execucoes)}</strong><span>execuções</span></div>
@@ -141,11 +203,46 @@ function Ficha({ ficha, custos, abrir }: { ficha: FichaAgente; custos: Custos | 
       <h3 className="ficha-secao"><Sparkles size={15} /> O que sabe fazer</h3>
       <div className="modos-v2">
         {ficha.modos.map((m, i) => (
-          <CartaoModo key={m.codigo + m.titulo} modo={m} i={i} uso={usoDe(custos, (k) => k === `${ficha.nome} · ${m.codigo}`)}
+          <CartaoModo key={m.codigo + m.titulo} modo={m} i={i} uso={usoDe(custos, (k) => k === `${ficha.nome} · ${m.etapa || m.codigo}`)}
             abrir={() => abrir(`${m.codigo === "analista" ? "Analista" : m.codigo} · ${m.titulo}`, m.prompt, m.arquivo_prompt)} />
         ))}
+        {ficha.area === "engenharia" && <UltimasRodadas agente={ficha.id} i={ficha.modos.length} />}
       </div>
     </section>
+  );
+}
+
+// o que o agente de engenharia já entregou: as rodadas do painel /engenharia (mesmo registro dos casos)
+function UltimasRodadas({ agente, i }: { agente: string; i: number }) {
+  const painel = useDados(() => get<Painel>("/engenharia"));
+  const rodadas = (painel.dados?.rodadas || []).filter((r) => r.agente === agente).slice(0, 4);
+  return (
+    <article className="modo-v2 rodadas-v2" style={{ ["--i" as any]: i }}>
+      <header>
+        <span className="modo-codigo"><GitPullRequest size={17} /></span>
+        <h4>O que já entregou</h4>
+      </header>
+      {painel.carregando ? <p className="rodadas-vazio">carregando…</p> : !rodadas.length ? <p className="rodadas-vazio">ainda não rodou</p> : (
+        <ul className="rodadas-lista">
+          {rodadas.map((r) => {
+            const [rotulo, tom] = STATUS_RODADA[r.status] || [r.status, "neutro" as const];
+            const titulo = r.agente === "dev" ? (r.modo === "prompt" ? "ajuste do prompt do J1" : "regras do guardrail")
+              : r.agente === "sec" ? `${r.ataques_testados ?? 0} ataques, ${r.passaram_nas_regras ?? 0} passaram`
+              : `${r.achados.length} achado(s), ${r.propostas.length} proposta(s)`;
+            return (
+              <li key={r.arquivo}>
+                <div><b>{titulo}</b><small>{fmtData(r.gerado_em, true)}</small></div>
+                <Etiqueta tom={tom}>{rotulo}</Etiqueta>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <footer>
+        <span>proposta só entra com aprovação</span>
+        <a className="link" href="#/engenharia"><GitPullRequest size={13} /> ver tudo</a>
+      </footer>
+    </article>
   );
 }
 
@@ -165,7 +262,7 @@ function CartaoModo({ modo, i, uso, abrir }: { modo: Modo; i: number; uso: Uso; 
             {modo.ferramentas.map((t) => {
               if (DELEGA[t]) return <span key={t} className="ferr-v2 delega"><Avatar ator={DELEGA[t]} tamanho={16} /> pede ao {NOME_CURTO[DELEGA[t]]}</span>;
               const F = FERRAMENTAS[t];
-              const Icone = F?.icone || Wrench;
+              const Icone = F?.icone || ICONE_ENG[t] || Wrench;
               return <span key={t} className={`ferr-v2${F?.rag ? " rag" : ""}`} title={t}><Icone size={12} /> {NOME_FERRAMENTA[t] || F?.rotulo || t.replace(/_/g, " ")}</span>;
             })}
           </div>

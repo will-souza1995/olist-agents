@@ -27,7 +27,7 @@ const GRUPOS: [string, ItemMenu[]][] = [
     { rota: "/casos", nome: "Casos", sub: "o raciocínio dos agentes", icone: FolderKanban },
     { rota: "/custos", nome: "Custos", sub: "tokens e orçamento", icone: CircleDollarSign },
     { rota: "/agentes", nome: "Agentes", sub: "fichas e prompts", icone: Bot },
-    { rota: "/engenharia", nome: "Engenharia", sub: "QA, Sec e Dev", icone: FlaskConical },
+    { rota: "/engenharia", nome: "Engenharia", sub: "rodadas, red team e PRs", icone: FlaskConical },
   ]],
 ];
 const ITENS = GRUPOS.flatMap(([, itens]) => itens);

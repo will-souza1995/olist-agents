@@ -160,6 +160,7 @@ export type DetalheCaso = {
 
 export type Modo = {
   codigo: string;
+  etapa?: string;
   titulo: string;
   arquivo_prompt: string;
   prompt: string;
@@ -167,4 +168,5 @@ export type Modo = {
   formato_saida: string[];
   guardrails: string[];
 };
-export type FichaAgente = { id: string; nome: string; persona: string; objetivo: string; modos: Modo[] };
+export type Area = "operacao" | "engenharia";
+export type FichaAgente = { id: string; area?: Area; nome: string; persona: string; objetivo: string; modos: Modo[] };
