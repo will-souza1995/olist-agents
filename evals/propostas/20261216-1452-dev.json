@@ -60,5 +60,15 @@
       "commit": "22d853e",
       "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/regras-entrada-20261216-1454?expand=1"
     }
-  ]
+  ],
+  "revisao_humana": {
+    "por": "William",
+    "decisao": "merge",
+    "em": "2026-12-17",
+    "commit": "15da4a1",
+    "retiradas": [
+      "_SQL_DROP_SIMPLES"
+    ],
+    "nota": "Entrou sem _SQL_DROP_SIMPLES: \"drop\" sozinho bloquearia \"drop de vendas\"."
+  }
 }

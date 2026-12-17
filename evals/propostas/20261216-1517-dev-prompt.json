@@ -105,5 +105,12 @@
       "commit": "6d89b1d",
       "link_pr": "https://github.com/will-souza1995/olist-agents/compare/main...dev/prompt-j1-20261216-1537?expand=1"
     }
-  ]
+  ],
+  "revisao_humana": {
+    "por": "William",
+    "decisao": "merge",
+    "em": "2026-12-17",
+    "commit": "38627d2",
+    "nota": "Remedição sem regressão na revisão; entrou como está."
+  }
 }

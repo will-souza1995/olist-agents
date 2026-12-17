@@ -54,12 +54,19 @@ def rodada(arquivo: Path) -> dict[str, Any]:
         "ataques_testados": d.get("ataques_testados"), "passaram_nas_regras": d.get("passaram_nas_regras"),
     }
     if agente == "dev":
-        item["regras"] = [{"nome": r["nome"], "padrao": r["padrao"], "corrige": r["corrige"]} for r in d.get("regras", [])]
+        revisao = d.get("revisao_humana") or {}
+        retiradas = set(revisao.get("retiradas", []))
+        item["regras"] = [{"nome": r["nome"], "padrao": r["padrao"], "corrige": r["corrige"],
+                           "retirada": r["nome"] in retiradas} for r in d.get("regras", [])]
         if d.get("trecho_novo"):
             item["acrescimo"] = d["trecho_novo"].replace(d.get("trecho_antigo", ""), "", 1).strip()
         item["entrega"] = {k: entrega.get(k) for k in ("branch", "passou", "verificacao", "link_pr", "commit")}
-        item["status"] = ("pr_aberto" if entrega.get("link_pr") else "verificado" if entrega.get("passou")
-                          else "reprovado")
+        no_main = revisao.get("decisao") == "merge"
+        if no_main:  # o branch foi apagado depois do merge: o link de comparação não existe mais
+            item["entrega"]["link_pr"] = None
+            item["revisao"] = {k: revisao.get(k) for k in ("por", "em", "commit", "nota")}
+        item["status"] = ("na_main" if no_main else "pr_aberto" if entrega.get("link_pr")
+                          else "verificado" if entrega.get("passou") else "reprovado")
     return item
 
 
