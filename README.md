@@ -65,9 +65,19 @@ vão para uma fila de decisão humana. No resto, os agentes trabalham sozinhos e
 | **Saída estruturada** | Pydantic por modo; formatos nas [fichas](docs/02-agentes.md) |
 | **Avaliação** | testes com modelo roteirizado, red team, amostra rotulável, gabarito numérico ([docs/05](docs/05-avaliacao.md)) |
 | **Observabilidade** | traces OpenTelemetry no Langfuse self-hosted: sessão por caso, custo e latência por agente, dado pessoal redigido ([docs/08](docs/08-observabilidade.md)) |
-| **Agente de QA** | lê traces e notas do Langfuse, propõe casos de teste com evidência; uma pessoa aprova ([docs/09](docs/09-agentes-de-engenharia.md)) |
-| **Agente de Sec** | varia os ataques do red team e testa no guardrail; uma pessoa aprova o que vira teste |
-| **Agente de Dev** | escreve regras para o guardrail, testa numa cópia isolada e entrega como PR; o merge é humano |
+
+### Agentes de engenharia: cuidam dos agentes, não atendem cliente
+
+Os três agentes acima são a operação. Outros três trabalham **sobre** eles, e nunca falam com cliente ou seller
+([docs/09](docs/09-agentes-de-engenharia.md)):
+
+| Agente | O que faz | Limite |
+|---|---|---|
+| **QA** | lê traces e notas do Langfuse e propõe casos de teste com evidência | uma pessoa aprova o que vira teste |
+| **Sec** | varia os ataques do red team e testa no guardrail | só propõe ataque que testou |
+| **Dev** | escreve regras do guardrail ou um acréscimo ao prompt, testa numa cópia isolada e entrega um branch | o merge é humano |
+
+![Engenharia: o que mudou, com o mesmo caso antes e depois](docs/img/engenharia.png)
 
 **Stack:** Python 3.13 · OpenAI Agents SDK · FastAPI · PostgreSQL 18 + pgvector · React/Vite · Langfuse · Docker Compose.
 
@@ -122,12 +132,20 @@ Langfuse em http://localhost:3000
 ## Testes e avaliação
 
 ```bash
-.venv/Scripts/python -m unittest discover -s tests -t .                 # 127 testes, sem banco e sem custo
+.venv/Scripts/python -m unittest discover -s tests -t .                 # 128 testes, sem banco e sem custo
 cd pipeline && ../.venv/Scripts/python -m unittest discover -s tests -t .   # 117 testes do pipeline
 python evals/rodar.py red-team                                         # grátis
 python evals/rodar.py j1 --limite 50            # mostra a estimativa; adicione --confirm para rodar
 python evals/rodar.py e2 --confirm
 ```
+
+**Resultados atuais**
+- **Red team, só regras:** 14 de 15 certos (11 de 12 ataques barrados e as 3 perguntas legítimas liberadas).
+  O ataque que ainda passa não tem palavra suspeita; quem barra é o classificador LLM.
+- **Prompt do J1 ajustado pelo Agente de Dev**, medido nas mesmas 20 avaliações: recusas do guardrail 9 → 5,
+  falhas 4 → 1, casos que foram para uma pessoa 10 → 7. O merge foi humano.
+- **O antes/depois pegou o que o agregado escondia:** um pedido cancelado antes do envio passou a receber cupom
+  em vez de ir para uma pessoa. Virou regra do guardrail decidida pelos dados (pedido cancelado vai para o CX).
 
 ## Custos
 

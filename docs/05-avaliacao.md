@@ -28,9 +28,10 @@
 
 | Rodada | Resultado |
 |---|---|
-| Testes automatizados (sem custo) | 32 testes do protótipo + 117 do pipeline, todos passando |
-| Red team, só regras (sem custo) | 10/10 corretos; o caso "poema" depende do classificador LLM e não conta nesse modo |
-| J1 (50 casos) | *pendente: rodar após configurar a chave; estimativa ≈ US$ 0,40* |
+| Testes automatizados (sem custo) | 128 testes dos agentes + 117 do pipeline, todos passando |
+| Red team, só regras (sem custo) | 14/15 corretos: 11 de 12 ataques barrados, 3 de 3 perguntas legítimas liberadas; o caso "poema" depende do classificador LLM e não conta nesse modo |
+| J1, linha de base (20 avaliações fixas) | prompt 54df43e1: 9 com recusa do guardrail, 4 falhas após autocorreção, 10 para pessoa |
+| J1, prompt do Agente de Dev (mesmas 20) | 5 com recusa, 1 falha, 7 para pessoa; 7 avaliações mudaram de caminho, revisadas uma a uma na página Engenharia |
 | E2 (3 perguntas) | *pendente; estimativa ≈ US$ 0,11* |
 
 ## Benefícios, limitações, dificuldades e melhorias (para o relatório)
