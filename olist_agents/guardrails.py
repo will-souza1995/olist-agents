@@ -143,6 +143,8 @@ def _fontes_invalidas(fontes: list[str], usadas: set[str]) -> list[str]:
 _PEDIDO_TROCA = re.compile(r"\b(troca|trocar|devolu\w*|devolver|reembols\w*|estorn\w*|dinheiro de volta|cancel\w*)",
                            re.IGNORECASE)
 _DIZ_QUE_ENCAMINHA = re.compile(r"encaminh|equipe (respons|especializ)|entrar[aá]? em contato|retornar[aá]", re.IGNORECASE)
+# Pedido que não seguiu para entrega: o dinheiro do cliente está em jogo (estorno), decisão do CX.
+STATUS_SEM_ENTREGA = {"canceled", "unavailable"}
 # Falhas que os dados do pedido conseguem confirmar (política: compensação só com falha comprovada).
 MOTIVOS_COMPENSAVEIS = {"atraso", "nao_recebimento", "pedido_incompleto"}
 
@@ -166,8 +168,14 @@ def validar_pergunta(texto: str) -> list[str]:
 
 
 def validar_jornada_avaliacao(saida: Any, comentario: str, usadas: set[str],
-                              entrega_antes_da_avaliacao: bool | None = None) -> list[str]:
+                              entrega_antes_da_avaliacao: bool | None = None,
+                              status_pedido: str | None = None) -> list[str]:
     motivos = []
+    # Pedido cancelado ou indisponível decidido pelos dados (revisão do antes/depois do 2º PR de prompt do Dev:
+    # "não recebi" de pedido cancelado antes do envio deixou de ir para pessoa e virou cupom de R$ 20).
+    if status_pedido in STATUS_SEM_ENTREGA and saida.caminho != "encaminhar_humano":
+        motivos.append(f"o pedido consta {'cancelado' if status_pedido == 'canceled' else 'indisponível'} nos dados: "
+                       "estorno e situação do pedido são decisão do CX. Use encaminhar_humano, sem oferta de cupom")
     # Divergência de entrega decidida pelos dados, não pelo modelo (revisão do 1º PR de prompt do Dev:
     # "não recebi" com entrega registrada virou cupom e a resposta dizia ao cliente que o pedido chegou).
     if (entrega_antes_da_avaliacao and _NAO_RECEBI.search(comentario or "")
@@ -318,16 +326,19 @@ def validar_numeros(texto: str, observacoes: list[dict[str, Any]], pergunta: str
 # ---- integração com o SDK -------------------------------------------------------------
 @output_guardrail
 async def guardrail_jornada_avaliacao(ctx: RunContextWrapper[Any], agent: Agent, saida: Any) -> GuardrailFunctionOutput:
+    pedido = _ultimo_pedido(ctx.context.observacoes)
     return _resultado(validar_jornada_avaliacao(saida, ctx.context.extras.get("comentario", ""),
-                                                _ferramentas_usadas(ctx), _entrega_antes(ctx.context.observacoes)))
+                                                _ferramentas_usadas(ctx),
+                                                pedido.get("entrega_registrada_antes_da_avaliacao"),
+                                                pedido.get("status")))
 
 
-def _entrega_antes(observacoes: list[dict[str, Any]]) -> bool | None:
-    """O que consultar_pedido mostrou: a entrega foi registrada antes da avaliação? (última consulta vale)"""
+def _ultimo_pedido(observacoes: list[dict[str, Any]]) -> dict[str, Any]:
+    """O que consultar_pedido mostrou (a última consulta vale): status e se a entrega veio antes da avaliação."""
     for o in reversed(observacoes):
         if o["ferramenta"] == "consultar_pedido" and isinstance(o.get("resultado"), dict):
-            return o["resultado"].get("entrega_registrada_antes_da_avaliacao")
-    return None
+            return o["resultado"]
+    return {}
 
 
 @output_guardrail

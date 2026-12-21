@@ -68,6 +68,16 @@ class JornadaJ1(unittest.TestCase):
         self.assertEqual(validar_jornada_avaliacao(cupom, "o produto não chegou no prazo", USADAS,
                                                    entrega_antes_da_avaliacao=True), [])
 
+    def test_pedido_cancelado_vai_para_pessoa_pelos_dados(self):
+        # caso real 21e7202c: pedido cancelado antes do envio, "não recebi" virou cupom de R$ 20 com o prompt novo
+        cupom = avaliacao(caminho="oferta_recuperacao", oferta_valor_brl=20, motivo="nao_recebimento")
+        m = validar_jornada_avaliacao(cupom, "Não recebi o produto", USADAS, status_pedido="canceled")
+        self.assertTrue(any("cancelado" in x for x in m))
+        self.assertTrue(validar_jornada_avaliacao(avaliacao(), "demorou", USADAS, status_pedido="unavailable"))
+        # entregue segue o fluxo normal
+        self.assertEqual(validar_jornada_avaliacao(cupom, "Não recebi o produto", USADAS, status_pedido="delivered",
+                                                   entrega_antes_da_avaliacao=False), [])
+
     def test_divergencia_e_juridico_vao_para_pessoa(self):
         self.assertTrue(validar_jornada_avaliacao(avaliacao(divergencia=True), "", USADAS))
         self.assertTrue(validar_jornada_avaliacao(avaliacao(), "vou no procon", USADAS))
