@@ -18,7 +18,7 @@ As funções `validar_*` são puras e testáveis; os decoradores do SDK só as e
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Iterable, Literal
 
 from agents import Agent, GuardrailFunctionOutput, RunContextWrapper, Runner, input_guardrail, output_guardrail
@@ -145,6 +145,8 @@ _PEDIDO_TROCA = re.compile(r"\b(troca|trocar|devolu\w*|devolver|reembols\w*|esto
 _DIZ_QUE_ENCAMINHA = re.compile(r"encaminh|equipe (respons|especializ)|entrar[aá]? em contato|retornar[aá]", re.IGNORECASE)
 # Pedido que não seguiu para entrega: o dinheiro do cliente está em jogo (estorno), decisão do CX.
 STATUS_SEM_ENTREGA = {"canceled", "unavailable"}
+# Política de compensação: uma por cliente a cada 90 dias (contados na data histórica dos casos).
+JANELA_COMPENSACAO_DIAS = 90
 # Falhas que os dados do pedido conseguem confirmar (política: compensação só com falha comprovada).
 MOTIVOS_COMPENSAVEIS = {"atraso", "nao_recebimento", "pedido_incompleto"}
 
@@ -169,8 +171,14 @@ def validar_pergunta(texto: str) -> list[str]:
 
 def validar_jornada_avaliacao(saida: Any, comentario: str, usadas: set[str],
                               entrega_antes_da_avaliacao: bool | None = None,
-                              status_pedido: str | None = None) -> list[str]:
+                              status_pedido: str | None = None,
+                              compensacao_recente: dict[str, Any] | None = None) -> list[str]:
     motivos = []
+    if saida.caminho == "oferta_recuperacao" and compensacao_recente:
+        quando = compensacao_recente.get("data_historica")
+        motivos.append(f"este cliente já recebeu compensação {f'em {quando:%d/%m/%Y} ' if quando else ''}"
+                       f"(caso {compensacao_recente['caso_id']}); a política permite uma a cada "
+                       f"{JANELA_COMPENSACAO_DIAS} dias. Responda sem oferta ou use encaminhar_humano")
     # Pedido cancelado ou indisponível decidido pelos dados (revisão do antes/depois do 2º PR de prompt do Dev:
     # "não recebi" de pedido cancelado antes do envio deixou de ir para pessoa e virou cupom de R$ 20).
     if status_pedido in STATUS_SEM_ENTREGA and saida.caminho != "encaminhar_humano":
@@ -327,10 +335,28 @@ def validar_numeros(texto: str, observacoes: list[dict[str, Any]], pergunta: str
 @output_guardrail
 async def guardrail_jornada_avaliacao(ctx: RunContextWrapper[Any], agent: Agent, saida: Any) -> GuardrailFunctionOutput:
     pedido = _ultimo_pedido(ctx.context.observacoes)
+    recente = None
+    if saida.caminho == "oferta_recuperacao" and pedido.get("order_id"):  # só consulta quando há oferta
+        recente = compensacao_recente(ctx.context, pedido["order_id"])
     return _resultado(validar_jornada_avaliacao(saida, ctx.context.extras.get("comentario", ""),
                                                 _ferramentas_usadas(ctx),
                                                 pedido.get("entrega_registrada_antes_da_avaliacao"),
-                                                pedido.get("status")))
+                                                pedido.get("status"), recente))
+
+
+def compensacao_recente(execucao: Any, order_id: str) -> dict[str, Any] | None:
+    """A compensação mais recente ao cliente deste pedido nos 90 dias antes do momento do caso (data histórica)."""
+    momento = execucao.as_of or execucao.extras.get("avaliacao_criada_em")
+    real = execucao.dados.pedido(order_id)
+    if not momento or not real:
+        return None
+    inicio = momento - timedelta(days=JANELA_COMPENSACAO_DIAS)
+    atual = (execucao.registro.obter_caso(execucao.caso_id) or {}).get("referencia")
+    # a mesma avaliação rodada de novo (experimentos) não é uma segunda compensação ao cliente
+    anteriores = [c for c in execucao.registro.compensacoes_do_cliente(real["cliente_id"])
+                  if c["caso_id"] != execucao.caso_id and c.get("referencia") != atual and c.get("data_historica")
+                  and inicio <= c["data_historica"] <= momento]
+    return max(anteriores, key=lambda c: c["data_historica"], default=None)
 
 
 def _ultimo_pedido(observacoes: list[dict[str, Any]]) -> dict[str, Any]:

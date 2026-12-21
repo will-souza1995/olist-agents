@@ -30,7 +30,7 @@ por código é verificado por código.
 
 | Modo | Regras conferidas em código |
 |---|---|
-| J1 | compensação ≤ R$ 20 · oferta só no caminho de oferta · divergência ou menção jurídica → pessoa · sem promessa de reembolso/prazo · sem dado pessoal · fontes citadas = ferramentas realmente chamadas |
+| J1 | compensação ≤ R$ 20 · uma compensação por cliente a cada 90 dias (data histórica) · pedido cancelado ou indisponível → pessoa · oferta só no caminho de oferta · divergência ou menção jurídica → pessoa · sem promessa de reembolso/prazo · sem dado pessoal · fontes citadas = ferramentas realmente chamadas |
 | J2 | só avisa com nova previsão · ≤ 400 caracteres · a mensagem contém a data · sem compensação · sem culpar terceiros |
 | L1 | sem advertência/penalidade/multa · com 3 acionamentos em 30 dias, só escalar · sem dado pessoal · fontes reais |
 | E1, E2, analistas | **guardrail numérico:** todo número do texto precisa existir (com arredondamento) nos resultados das ferramentas daquela execução |

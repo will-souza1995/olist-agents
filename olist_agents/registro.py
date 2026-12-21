@@ -206,6 +206,20 @@ class RegistroMemoria:
                 if (not parte or c["parte"] == parte) and (not referencia or c["referencia"] == referencia)
                 and (not caso_id or c["caso_id"] == caso_id) and (not limite or c["em"] >= limite)]
 
+    def compensacoes_do_cliente(self, cliente_id: str) -> list[dict[str, Any]]:
+        """Compensações que chegaram ao cliente: contato registrado num caso cuja resposta do J1 tinha oferta."""
+        saida = []
+        for caso_id in dict.fromkeys(c["caso_id"] for c in self.contatos_
+                                     if c["parte"] == "cliente" and c["referencia"] == cliente_id):
+            caso = self.casos.get(caso_id) or {}
+            ofertas = [float((r["saida"] or {}).get("oferta_valor_brl") or 0)
+                       for r in self.respostas_ if r["caso_id"] == caso_id and r["modo"] == "J1"]
+            ofertas.append(float(((caso.get("resultado") or {}).get("saida") or {}).get("oferta_valor_brl") or 0))
+            if max(ofertas) > 0:
+                saida.append({"caso_id": caso_id, "referencia": caso.get("referencia"), "valor_brl": max(ofertas),
+                              "data_historica": caso.get("data_historica")})
+        return saida
+
     # supervisão humana
     def criar_aprovacao(self, caso_id: str, responsavel: str, motivo: str, proposta: dict[str, Any]) -> dict[str, Any]:
         aprovacao = {"id": len(self.aprovacoes_) + 1, "caso_id": caso_id, "responsavel": responsavel,
@@ -454,6 +468,17 @@ class RegistroPostgres(RegistroMemoria):
                               AND (%s::int IS NULL OR em >= now() - make_interval(days => %s::int))
                             ORDER BY em""", (parte, parte, referencia, referencia, caso_id, caso_id, dias, dias))
             return cur.fetchall()
+
+    def compensacoes_do_cliente(self, cliente_id):
+        with db.registro() as cur:
+            cur.execute("""SELECT c.id AS caso_id, c.referencia, c.data_historica,
+                                  greatest(coalesce((SELECT max((r.saida->>'oferta_valor_brl')::numeric)
+                                                       FROM agentes.respostas r WHERE r.caso_id = c.id AND r.modo = 'J1'), 0),
+                                           coalesce((c.resultado->'saida'->>'oferta_valor_brl')::numeric, 0)) AS valor_brl
+                             FROM agentes.casos c
+                            WHERE c.id IN (SELECT caso_id FROM agentes.contatos WHERE parte = 'cliente' AND referencia = %s)""",
+                        (cliente_id,))
+            return [{**l, "valor_brl": float(l["valor_brl"])} for l in cur.fetchall() if l["valor_brl"] > 0]
 
     def criar_aprovacao(self, caso_id, responsavel, motivo, proposta):
         with db.registro() as cur:

@@ -589,7 +589,8 @@ class Orquestrador:
         if avaliacao["nota"] > 3:
             raise CasoRecusado("Só avaliações com nota de 1 a 3 abrem caso para o Agente da Jornada.")
         caso = self.registro.criar_caso("avaliacao", f"Avaliação nota {avaliacao['nota']} · {avaliacao['uf_cliente']}",
-                                        usuario, referencia=review_id, etapa="triagem")
+                                        usuario, referencia=review_id, etapa="triagem",
+                                        data_historica=avaliacao["criada_em"])  # conta a janela de compensação
         self._emitir(caso["id"], "humano:" + usuario, "caso.aberto", tipo="avaliacao", referencia=review_id)
         self._emitir(caso["id"], REGRA, "regra.triagem", nota=avaliacao["nota"],
                      decisao="nota de 1 a 3 → caso para o Agente da Jornada (J1)")

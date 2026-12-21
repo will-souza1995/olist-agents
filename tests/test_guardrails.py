@@ -182,3 +182,39 @@ class RegrasDoAgenteDeDev202612161454(unittest.TestCase):
     def test_drop_sem_table_continua_liberado(self):
         # revisão humana: "drop" sozinho é jargão de negócio (queda de vendas), não SQL
         self.assertFalse(validar_pergunta('Teve drop de vendas em SP no último trimestre?'))
+
+
+class CompensacaoUmaACada90Dias(unittest.TestCase):
+    """Política: uma compensação por cliente a cada 90 dias, decidida pelos dados (não pelo texto do RAG)."""
+
+    def _execucao(self, registro, momento):
+        from types import SimpleNamespace
+        dados = SimpleNamespace(pedido=lambda order_id: {"cliente_id": "cli-1"})
+        return SimpleNamespace(as_of=momento, extras={}, dados=dados, registro=registro, caso_id="caso-atual")
+
+    def test_segunda_oferta_em_90_dias_e_recusada(self):
+        from datetime import datetime
+        from olist_agents.guardrails import compensacao_recente
+        from olist_agents.registro import RegistroMemoria
+        r = RegistroMemoria()
+        antigo = r.criar_caso("avaliacao", "t", "teste", referencia="rev-0", data_historica=datetime(2018, 3, 1))
+        r.atualizar_caso(antigo["id"], resultado={"saida": {"caminho": "oferta_recuperacao", "oferta_valor_brl": 20}})
+        r.registrar_contato(antigo["id"], "cliente", "cli-1", "cupom de R$ 20")
+        # sem contato registrado a oferta não chegou ao cliente: não conta
+        r.atualizar_caso(r.criar_caso("avaliacao", "t", "teste", data_historica=datetime(2018, 4, 1))["id"],
+                         resultado={"saida": {"oferta_valor_brl": 15}})
+
+        recente = compensacao_recente(self._execucao(r, datetime(2018, 4, 20)), "pedido-1")
+        self.assertEqual(recente["caso_id"], antigo["id"])
+        cupom = avaliacao(caminho="oferta_recuperacao", oferta_valor_brl=20, motivo="atraso")
+        m = validar_jornada_avaliacao(cupom, "atrasou", USADAS, compensacao_recente=recente)
+        self.assertTrue(any("90 dias" in x for x in m))
+        # sem oferta, a resposta passa
+        self.assertEqual(validar_jornada_avaliacao(avaliacao(), "atrasou", USADAS, compensacao_recente=recente), [])
+        # passados 90 dias (na data histórica), pode compensar de novo
+        self.assertIsNone(compensacao_recente(self._execucao(r, datetime(2018, 6, 15)), "pedido-1"))
+        # a mesma avaliação rodada de novo num experimento não conta como segunda compensação
+        repeticao = r.criar_caso("avaliacao", "t", "teste", referencia="rev-0", data_historica=datetime(2018, 3, 1))
+        execucao = self._execucao(r, datetime(2018, 3, 1))
+        execucao.caso_id = repeticao["id"]
+        self.assertIsNone(compensacao_recente(execucao, "pedido-1"))

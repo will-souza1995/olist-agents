@@ -15,6 +15,7 @@ from typing import Any, Literal, Optional
 from agents import RunContextWrapper
 
 from .dados import ParametroInvalido
+from .guardrails import compensacao_recente
 from .pii import redigir
 from .risco import calcular_score
 from .runtime import Execucao, ferramenta
@@ -97,7 +98,8 @@ def consultar_pedido(ctx: Ctx, intencao: str, order_id: str) -> dict[str, Any]:
 
 @ferramenta()
 def historico_do_cliente(ctx: Ctx, intencao: str, order_id: str) -> dict[str, Any]:
-    """Compras anteriores do mesmo cliente (quantidade, datas, notas dadas). Não traz dados pessoais.
+    """Compras anteriores do mesmo cliente (quantidade, datas, notas dadas) e a compensação que ele recebeu nos
+    últimos 90 dias, se houver (a política permite uma a cada 90 dias). Não traz dados pessoais.
 
     Args:
         intencao: em uma frase, o que você quer descobrir com esta consulta.
@@ -108,6 +110,10 @@ def historico_do_cliente(ctx: Ctx, intencao: str, order_id: str) -> dict[str, An
     historico = ctx.context.dados.historico_cliente(p["cliente_id"], antes_de=p["comprado_em"])
     contatos = ctx.context.registro.contatos(parte="cliente", referencia=p["cliente_id"])
     historico["contatos_registrados_com_o_cliente"] = len(contatos)
+    recente = compensacao_recente(ctx.context, order_id)
+    historico["compensacao_nos_ultimos_90_dias"] = (
+        {"caso_id": recente["caso_id"], "valor_brl": recente["valor_brl"], "data": recente["data_historica"]}
+        if recente else None)
     return historico
 
 
